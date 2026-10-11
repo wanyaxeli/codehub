@@ -67,6 +67,7 @@ const UploadVids = lazy(() => import("../pages/UploadVids.jsx"));
 const QuestionSetter = lazy(() => import("../pages/QuestionSetter.jsx"));
 const Certificates = lazy(() => import("../pages/Certificates.jsx"));
 const AdminBlogs=lazy(()=>import ("../pages/blogs/Blogs.js"))
+const LiveClasses=lazy(()=>import("../pages/admin/liveClasses.js"))
 
 
 
@@ -156,6 +157,7 @@ export default function AppRoutes() {
             <Route path="Set Question" element={<QuestionSetter />} />
             <Route path="TrailNotes" element={<TrailNotes />} />
             <Route path="blogs" element={<AdminBlogs/>}/>
+            <Route path="liveclasses" element={<LiveClasses/>}/>
           </Route>
 
           {/*  Student Dashboard */}
