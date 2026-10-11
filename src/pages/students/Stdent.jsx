@@ -170,6 +170,9 @@ export default function Stdent() {
     console.log('stude',student.user)
     navigate('/student/dashboard/certificate',{state:student.user})
    }
+   const handleToAllClasses=()=>{
+    navigate('/teacher/dashboard/Student lessons',{state:student.user})
+   }
    function convertToUTC(dayOfWeek, timeString) {
     const daysMap = {
       Sunday: 0,
@@ -391,6 +394,7 @@ if (editDatails.password?.trim()) {
              <div className='SpecialClasses' onClick={handleToMath}>math</div>
              <div className='SpecialClasses' onClick={handleToClassGroup}>class group</div>
              <div className='SpecialClasses' onClick={handleTocert}>certificate</div>
+             <div className='SpecialClasses' onClick={handleToAllClasses}>All classes</div>
              {/* <div className='SpecialClasses' onClick={handleToScheduleClasses}>schedule classes</div> */}
            </div>
         </div>

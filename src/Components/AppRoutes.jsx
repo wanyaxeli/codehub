@@ -20,6 +20,7 @@ const AttemptedQuizesDisplayer = lazy(() => import("../pages/students/AttemptedQ
 const QuizDispplayer = lazy(() => import("../pages/students/QuizDispplayer.jsx"));
 const Register = lazy(() => import("../pages/Register.jsx"));
 const Laptop = lazy(() => import("../pages/Laptop.jsx"));
+const StudentLessonas= lazy(() => import( "@/pages/studentlessons/StudentLessons.jsx"));
 const Leads = lazy(() => import("@/pages/leads/Leads.jsx"));
 const Login = lazy(() => import("../pages/Login.jsx"));
 const Marketer = lazy(() => import("@/pages/marketing/Marketer.jsx"));
@@ -125,6 +126,7 @@ export default function AppRoutes() {
             <Route index element={<Details />} />
             <Route path="class schedule" element={<ClassSchedule />} />
             <Route path="Details" element={<Details />} />
+            <Route path="Student lessons" element={<StudentLessonas />} />
             <Route path="Fees" element={<Fees />} />
             <Route path="Booking Manager" element={<BookingsManager />} />
             <Route path="Calendar" element={<Calendar />} />
