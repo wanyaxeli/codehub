@@ -3,6 +3,7 @@ import axios from 'axios'
 import { useNavigate } from 'react-router-dom'
 export default function AllStudents() {
     const [student,setStudent]=useState([])
+    const [pausedClass,setPausedClass]=useState([])
     const navigate=useNavigate()
     function getStudent(){
     const url='https://api.codingscholar.com/student/'
@@ -23,6 +24,23 @@ export default function AllStudents() {
     useEffect(()=>{
     getStudent()
     },[])
+   
+    function getPausedClass(){
+        if(student){
+            const url =`https://api.codingscholar.com/GetAllPuasedClasses`
+            axios.get(url)
+            .then(res=>{
+             
+              const data=res.data
+                console.log('laladeedde',data) 
+                setPausedClass(data)
+            })
+            .catch(error=>console.log(error))
+        }
+      }
+      useEffect(()=>{
+        getPausedClass()
+    },[student])
   return (
     <div className='AllTeachersWrapper'>
         <h3>All Students</h3>
@@ -35,6 +53,7 @@ export default function AllStudents() {
                         <th>Number</th>
                         <th>Country</th>
                         <th>payment</th>
+                        <th>status</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -47,6 +66,7 @@ export default function AllStudents() {
                         <td>{item.country}</td>
                         <td>{item.fees===false?'No':'Yes'}</td>
                         <td><button onClick={()=>handleStudent(item.user.id)}>view</button></td>
+                        <td>{item.student_status.length > 0?<button>Paused</button>:<button>Progressing</button>}</td>
                        </tr>
                     )
                    })}

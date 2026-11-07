@@ -106,16 +106,13 @@ const {
     })
     if (!res.ok) throw new Error(`getliveclasses failed: ${res.status}`)
     const { live_classes } = await res.json()
+    console.log('live',live_classes)
     return live_classes.map((lc: any) => ({ ...lc, uiStatus: normalizeStatus(lc) }))
   },
 })   
     const refreshing = isFetching && !isLoading
 
-    useEffect(()=>{
-        const mytoken=localStorage.getItem('token')
-        console.log(mytoken) 
-        if(token)setToken(mytoken)
-    })
+  
 
 
   const normalizeFilters=(item:any,filter:string)=>{
@@ -142,6 +139,7 @@ const {
       item.teacher?.first_name, item.teacher?.last_name,
       item.student?.first_name, item.student?.last_name,
     ].filter(Boolean).join(' ').toLowerCase()
+    console.log('hay',hay,'q',q )
     return hay.includes(q)
   })
 }, [classes, filter, query])
@@ -199,7 +197,20 @@ const {
         }
         
     }
-
+    async function getToken(){
+      try{
+          const token= localStorage.getItem('token') // No need to await
+          if (token){
+              setToken(token);
+          }
+      } catch(error) {
+          console.log(error);
+    }
+    }
+  useEffect(()=>{
+    getToken()
+  },[])
+  console.log('visi',visibleClasses)
   return (<div className="app-shell">
 
     <div className="app-body">

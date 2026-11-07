@@ -171,7 +171,7 @@ export default function Stdent() {
     navigate('/student/dashboard/certificate',{state:student.user})
    }
    const handleToAllClasses=()=>{
-    navigate('/teacher/dashboard/Student lessons',{state:student.user})
+    navigate('/teacher/dashboard/Student lessons',{state:studentId})
    }
    function convertToUTC(dayOfWeek, timeString) {
     const daysMap = {
