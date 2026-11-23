@@ -1,104 +1,586 @@
-import React,{useState,useEffect, useId} from 'react'
-import { jwtDecode } from 'jwt-decode'
+import React, { useState, useEffect, useMemo } from 'react'
 import axios from 'axios'
 import { useAuth } from '../context/AuthContext'
-import {API} from '@/lib/api'
-export default function Slots() {
-    const initialState={date:'',time:''}
-    const[values,setValues]=useState(initialState)
-  
-    const[teacherName,setTeacherName]=useState('')
-    const [groupedSlots, setGroupedSlots] = useState({});
-    const {user}=useAuth()
-    const userID=user.id
+import { API } from '@/lib/api'
 
-    const handleChange=(e)=>{
-    const {value,name}=e.target
-    setValues({...values,[name]:value})
+/* ------------------------------------------------------------------ */
+/*  Constants                                                          */
+/* ------------------------------------------------------------------ */
+// idx matches JS Date.getDay(): 0 = Sunday ... 6 = Saturday. Monday first in the UI.
+const DAYS = [
+  { idx: 1, short: 'Mon', long: 'Monday' },
+  { idx: 2, short: 'Tue', long: 'Tuesday' },
+  { idx: 3, short: 'Wed', long: 'Wednesday' },
+  { idx: 4, short: 'Thu', long: 'Thursday' },
+  { idx: 5, short: 'Fri', long: 'Friday' },
+  { idx: 6, short: 'Sat', long: 'Saturday' },
+  { idx: 0, short: 'Sun', long: 'Sunday' },
+]
+const RANGES = [
+  { id: '7', label: '1 week', days: 7 },
+  { id: '14', label: '2 weeks', days: 14 },
+  { id: '30', label: '30 days', days: 30 },
+  { id: '60', label: '2 months', days: 60 },
+]
+const MAX_DAYS = 90 // cap for custom end date
+const DEFAULT_TIME = '17:00'
+const DOW_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+
+/* ------------------------------------------------------------------ */
+/*  Date helpers (all local time, "YYYY-MM-DD" and "HH:mm" strings)    */
+/* ------------------------------------------------------------------ */
+const pad = (n) => String(n).padStart(2, '0')
+const toYMD = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+const parseYMD = (s) => {
+  if (!s) return null
+  const [y, m, d] = s.split('-').map(Number)
+  return new Date(y, m - 1, d)
+}
+const addDays = (d, n) => {
+  const x = new Date(d.getFullYear(), d.getMonth(), d.getDate())
+  x.setDate(x.getDate() + n)
+  return x
+}
+const startOfToday = () => {
+  const n = new Date()
+  return new Date(n.getFullYear(), n.getMonth(), n.getDate())
+}
+// Monday of the week the given date falls in
+const weekStart = (d) => addDays(d, -((d.getDay() + 6) % 7))
+
+const fmtDate = (ymd, withYear = true) => {
+  const d = parseYMD(ymd)
+  if (!d) return ''
+  return d.toLocaleDateString([], {
+    month: 'short',
+    day: 'numeric',
+    ...(withYear ? { year: 'numeric' } : {}),
+  })
+}
+const fmt12 = (hhmm) => {
+  if (!hhmm) return ''
+  const [h, m] = hhmm.split(':').map(Number)
+  const suffix = h >= 12 ? 'PM' : 'AM'
+  return `${h % 12 || 12}:${pad(m)} ${suffix}`
+}
+
+// local date + time -> Date (or null if either is missing)
+const toDateTime = (date, time) => {
+  if (!date || !time) return null
+  const [y, m, d] = date.split('-').map(Number)
+  const [h, min] = time.split(':').map(Number)
+  const dt = new Date(y, m - 1, d, h, min)
+  return isNaN(dt.getTime()) ? null : dt
+}
+// same conversion the old single-slot form did: local -> UTC ISO string
+const toUTC = (date, time) => {
+  const dt = toDateTime(date, time)
+  return dt ? dt.toISOString() : ''
+}
+
+let uid = 0
+const newId = () => `slot-${Date.now()}-${uid++}`
+
+/* ------------------------------------------------------------------ */
+/*  Slot generator (pure function: no React, easy to test)             */
+/*                                                                     */
+/*  pattern: { 1: ['16:00','19:00'], 3: ['17:00'] }  (key = weekday)   */
+/*  endDate: last date to include (Date)                               */
+/*  Returns an array of { id, date, time, utcDateTime } sorted by time */
+/*  Times that have already passed today are skipped.                  */
+/* ------------------------------------------------------------------ */
+export function generateSlots(pattern, endDate, now = new Date()) {
+  const slots = []
+  const seen = new Set()
+  const cursor = startOfToday()
+  const last = new Date(endDate.getFullYear(), endDate.getMonth(), endDate.getDate())
+
+  while (cursor <= last) {
+    const times = pattern[cursor.getDay()] || []
+    const date = toYMD(cursor)
+    for (const time of times) {
+      const dt = toDateTime(date, time)
+      if (!dt || dt <= now) continue // skip past times
+      const key = `${date}T${time}`
+      if (seen.has(key)) continue // skip duplicates inside the pattern
+      seen.add(key)
+      slots.push({ id: newId(), date, time, utcDateTime: dt.toISOString() })
     }
-    console.log(values)
-  
-    function getTeacherDetails(){
-      if(userID){
-        console.log('user',userID)
-        const url = `${API}/getTeacher/${userID}`;
-        axios.get(url)
-        .then(res=>{
-          const name = `${res.data.user.first_name } ${res.data.user.last_name }`
+    cursor.setDate(cursor.getDate() + 1)
+  }
+  return slots.sort((a, b) => a.utcDateTime.localeCompare(b.utcDateTime))
+}
+
+/* ------------------------------------------------------------------ */
+/*  Small icon components (no extra dependency)                        */
+/* ------------------------------------------------------------------ */
+const TrashIcon = () => (
+  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+    strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M4 7h16M10 11v6M14 11v6M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12M9 7V4h6v3" />
+  </svg>
+)
+const AlertIcon = () => (
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+    strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M12 9v4M12 17h.01M10.3 3.9 2.4 17.5A2 2 0 0 0 4.1 20.5h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" />
+  </svg>
+)
+
+/* ------------------------------------------------------------------ */
+/*  Page                                                               */
+/* ------------------------------------------------------------------ */
+export default function Slots() {
+  const { user } = useAuth()
+  const userID = user.id
+
+  const [teacherName, setTeacherName] = useState('')
+  // slots the teacher already has on the server (used for the "already exists" check)
+  const [existingSlots, setExistingSlots] = useState([])
+  // const [groupedSlots, setGroupedSlots] = useState({}) // used by the existing-slots display (commented out below)
+
+  // pattern builder
+  const [pattern, setPattern] = useState({}) // { weekdayIdx: ['HH:mm', ...] }
+  const [drafts, setDrafts] = useState({}) // time being typed per day
+  const [rangeId, setRangeId] = useState('30')
+  const [customEnd, setCustomEnd] = useState('')
+
+  // review list: null = not generated yet
+  const [slots, setSlots] = useState(null)
+
+  // save flow
+  const [showConfirm, setShowConfirm] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [saveError, setSaveError] = useState('')
+  const [notice, setNotice] = useState('')
+  const [formError, setFormError] = useState('')
+
+  const timeZone = useMemo(() => Intl.DateTimeFormat().resolvedOptions().timeZone, [])
+
+  /* ---------------- existing (main) logic: backend calls ---------------- */
+  function getTeacherDetails() {
+    if (userID) {
+      const url = `${API}/getTeacher/${userID}`
+      axios
+        .get(url)
+        .then((res) => {
+          const name = `${res.data.user.first_name} ${res.data.user.last_name}`
           setTeacherName(name)
-          console.log(name)
         })
-        .catch(error=>console.log(error))
-      }
+        .catch((error) => console.log(error))
     }
-    const handleEnterSlot=()=>{
-    
-        const url=`${API}/TeacherAvailability/`
-        // const splitName=teacherName.trim().split(/\s+/);
-        // const first_name=splitName[0]
-        // const last_name=splitName[1]
-         // Convert local date & time to UTC
-        const localDateTime = new Date(`${values.date}T${values.time}`);
-        const utcDateTime = localDateTime.toISOString();  // Convert to UTC
-        const data={...values,...{utcDateTime:utcDateTime}}
-        axios.post(url,data,{ withCredentials:true,})
-        .then(res=>{
-          alert(res.data.message
-            )
-          getMySlots()
-          setValues(initialState)
-        })
-        .catch(error=>console.log(error))
-      
-    }
-    function getMySlots(){
-      
-        const url=`${API}/Myslots/`
-        axios.get(url)
-        .then(res=>{
-          console.log(res.data)
-          const grouped = groupSlotsByDate(res.data);
-          setGroupedSlots(grouped);
-        })
-        .catch(error=>console.log(error))
-      
-    }
-    console.log('slots',groupedSlots)
-    function groupSlotsByDate(slots) {
-      return slots.reduce((grouped, slot) => {
-        if (!grouped[slot.date]) {
-          grouped[slot.date] = [];
-        }
-        grouped[slot.date].push(slot);
-        return grouped;
-      }, {});
-    }
-    function formatTime(datetime) {
-      return new Date(datetime).toLocaleTimeString([], {
-        hour: '2-digit',
-        minute: '2-digit',
-      });
-    }
-    useEffect(()=>{
-      getMySlots()
-    },[])
-    useEffect(()=>{
+  }
+
+  function getMySlots() {
+    const url = `${API}/Myslots/`
+    axios
+      .get(url)
+      .then((res) => {
+        setExistingSlots(res.data || [])
+        // const grouped = groupSlotsByDate(res.data);
+        // setGroupedSlots(grouped);
+      })
+      .catch((error) => console.log(error))
+  }
+
+  // OLD single-slot submit, replaced by the bulk save below. Kept for reference.
+  // const handleEnterSlot=()=>{
+  //   const url=`${API}/TeacherAvailability/`
+  //   const localDateTime = new Date(`${values.date}T${values.time}`);
+  //   const utcDateTime = localDateTime.toISOString();
+  //   const data={...values,...{utcDateTime:utcDateTime}}
+  //   axios.post(url,data,{ withCredentials:true,})
+  //   .then(res=>{ alert(res.data.message); getMySlots(); setValues(initialState) })
+  //   .catch(error=>console.log(error))
+  // }
+
+  useEffect(() => {
+    getMySlots()
+  }, [])
+  useEffect(() => {
     getTeacherDetails()
-    },[userID])
-   
+  }, [userID])
+
+  /* ---------------- pattern builder ---------------- */
+  const today = startOfToday()
+  const endDate = useMemo(() => {
+    if (rangeId === 'custom') return parseYMD(customEnd)
+    const r = RANGES.find((x) => x.id === rangeId)
+    return addDays(startOfToday(), r.days)
+  }, [rangeId, customEnd])
+
+  const selectedDays = DAYS.filter((d) => pattern[d.idx])
+  const hasTimes = selectedDays.some((d) => pattern[d.idx].length > 0)
+  const maxCustom = toYMD(addDays(today, MAX_DAYS))
+
+  const toggleDay = (idx) => {
+    setPattern((prev) => {
+      const next = { ...prev }
+      if (next[idx]) delete next[idx]
+      else next[idx] = [DEFAULT_TIME]
+      return next
+    })
+  }
+  const addTime = (idx) => {
+    const t = drafts[idx] || DEFAULT_TIME
+    setPattern((prev) => {
+      const list = prev[idx] || []
+      if (list.includes(t)) return prev
+      return { ...prev, [idx]: [...list, t].sort() }
+    })
+  }
+  const removeTime = (idx, t) => {
+    setPattern((prev) => ({ ...prev, [idx]: prev[idx].filter((x) => x !== t) }))
+  }
+
+  const handleGenerate = () => {
+    setNotice('')
+    setFormError('')
+    if (!hasTimes) return setFormError('Add at least one time to a day.')
+    if (!endDate) return setFormError('Pick an end date.')
+    if (endDate < today) return setFormError('The end date can’t be in the past.')
+    if (endDate > addDays(today, MAX_DAYS))
+      return setFormError(`Pick an end date within ${MAX_DAYS} days.`)
+
+    const generated = generateSlots(pattern, endDate)
+    if (generated.length === 0)
+      return setFormError('No upcoming times fall in this range. Try a longer range.')
+    setSlots(generated)
+  }
+
+  /* ---------------- review list ---------------- */
+  const updateSlot = (id, field, value) => {
+    setSlots((prev) =>
+      prev.map((s) => {
+        if (s.id !== id) return s
+        const next = { ...s, [field]: value }
+        next.utcDateTime = toUTC(next.date, next.time)
+        return next
+      })
+    )
+  }
+  const removeSlot = (id) => setSlots((prev) => prev.filter((s) => s.id !== id))
+  const addOneSlot = () => {
+    const date = toYMD(addDays(today, 1))
+    setSlots((prev) => [
+      ...(prev || []),
+      { id: newId(), date, time: DEFAULT_TIME, utcDateTime: toUTC(date, DEFAULT_TIME) },
+    ])
+  }
+
+  // status of every row: ok | exists | duplicate | past | invalid
+  const statusById = useMemo(() => {
+    const map = {}
+    if (!slots) return map
+    const existing = new Set(existingSlots.map((s) => new Date(s.datetime_utc).getTime()))
+    const seen = new Set()
+    const now = Date.now()
+    ;[...slots]
+      .sort((a, b) => (a.utcDateTime || '~').localeCompare(b.utcDateTime || '~'))
+      .forEach((s) => {
+        const ms = s.utcDateTime ? new Date(s.utcDateTime).getTime() : NaN
+        if (isNaN(ms)) map[s.id] = 'invalid'
+        else if (ms <= now) map[s.id] = 'past'
+        else if (existing.has(ms)) map[s.id] = 'exists'
+        else if (seen.has(ms)) map[s.id] = 'duplicate'
+        else {
+          map[s.id] = 'ok'
+          seen.add(ms)
+        }
+      })
+    return map
+  }, [slots, existingSlots])
+
+  const okSlots = useMemo(() => (slots || []).filter((s) => statusById[s.id] === 'ok'), [slots, statusById])
+  const skippedCount = (slots || []).length - okSlots.length
+
+  // rows grouped by week (Monday start), sorted by date and time
+  const weeks = useMemo(() => {
+    if (!slots) return []
+    const sorted = [...slots].sort((a, b) => (a.utcDateTime || '~').localeCompare(b.utcDateTime || '~'))
+    const groups = []
+    sorted.forEach((s) => {
+      const d = parseYMD(s.date)
+      const key = d ? toYMD(weekStart(d)) : 'invalid'
+      let g = groups.find((x) => x.key === key)
+      if (!g) {
+        g = { key, rows: [] }
+        groups.push(g)
+      }
+      g.rows.push(s)
+    })
+    return groups
+  }, [slots])
+
+  // text for the popup: "Mondays: 4:00 PM, 7:00 PM"
+  const popupBreakdown = useMemo(() => {
+    const byDay = {}
+    okSlots.forEach((s) => {
+      const d = parseYMD(s.date).getDay()
+      byDay[d] = byDay[d] || new Set()
+      byDay[d].add(s.time)
+    })
+    return DAYS.filter((d) => byDay[d.idx]).map((d) => ({
+      label: `${d.long}s`,
+      times: [...byDay[d.idx]].sort().map(fmt12).join(', '),
+    }))
+  }, [okSlots])
+
+  const firstDate = okSlots.length ? okSlots.reduce((a, b) => (a.utcDateTime < b.utcDateTime ? a : b)).date : ''
+  const lastDate = okSlots.length ? okSlots.reduce((a, b) => (a.utcDateTime > b.utcDateTime ? a : b)).date : ''
+
+  /* ---------------- save (one request, array of slots) ---------------- */
+  const handleSave = () => {
+    setSaving(true)
+    setSaveError('')
+    // each item has the same shape the old single-slot endpoint received
+    const payload = okSlots.map(({ date, time, utcDateTime }) => ({ date, time, utcDateTime }))
+    console.log('\n__Saving slots Is Array:__\n', Array.isArray(payload))
+    console.log('\n__Saving slots:__\n', payload)
+
+    axios
+      .post(`${API}/TeacherAvailability/bulk/`, { slots: payload }, { withCredentials: true })
+      .then((res) => {
+        setNotice(res.data?.message || `${payload.length} slots saved`)
+        setSlots(null)
+        setShowConfirm(false)
+        getMySlots()
+      })
+      .catch((error) => {
+        console.log(error)
+        setSaveError('Couldn’t save your slots. Check your connection and try again.')
+      })
+      .finally(() => setSaving(false))
+  }
+
+  /* ---------------- OLD helpers for the existing-slots display (commented out) ---------------- */
+  // function groupSlotsByDate(slots) {
+  //   return slots.reduce((grouped, slot) => {
+  //     if (!grouped[slot.date]) { grouped[slot.date] = []; }
+  //     grouped[slot.date].push(slot);
+  //     return grouped;
+  //   }, {});
+  // }
+  // function formatTime(datetime) {
+  //   return new Date(datetime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  // }
+
+  /* ---------------- render ---------------- */
   return (
-    <div className='slotWrapper'>
-        <div className='slotContainer'>
-            <h3>create  slot</h3>
-            <div className='slotInputWrapper'>
-                <input value={values.date} name='date' onChange={handleChange} type='date'/>
-                <input value={values.time} name='time' onChange={handleChange} type='time'/>
-            </div>
-            <div className='slotBtnWRapper'>
-                    <button onClick={handleEnterSlot}>enter slot</button>
-            </div>
+    <div className="slotWrapper">
+      {notice && (
+        <div className="cs-notice" role="status">
+          <span>{notice}</span>
+          <button type="button" className="cs-link" onClick={() => setNotice('')}>Dismiss</button>
+        </div>
+      )}
+
+      {/* ============ Step card: build the pattern ============ */}
+      <section className="cs-card">
+        <div className="cs-card-head">
+          <div>
+            <h3 className="cs-title ">Create availability</h3>
+            <p className="cs-sub !text-[1rem]">Pick the days and times you teach. We’ll fill in the dates for you.</p>
+          </div>
+          <span className="cs-tz">Times in {timeZone.replace('_', ' ')}</span>
         </div>
 
+        <p className="cs-label">1 · Pick Days you teach</p>
+        <div className="cs-chips">
+          {DAYS.map((d) => (
+            <button
+              key={d.idx}
+              type="button"
+              className={`cs-chip ${pattern[d.idx] ? 'active' : ''}`}
+              aria-pressed={!!pattern[d.idx]}
+              onClick={() => toggleDay(d.idx)}
+            >
+              {d.short}
+            </button>
+          ))}
+        </div>
+
+        {selectedDays.length > 0 && (
+          <>
+            <p className="cs-label">2 · Times for each day</p>
+            <div className="cs-daygrid">
+              {selectedDays.map((d) => (
+                <div key={d.idx} className="cs-daycard">
+                  <p className="cs-dayname">{d.long}</p>
+                  <div className="cs-timechips">
+                    {pattern[d.idx].map((t) => (
+                      <span key={t} className="cs-timechip">
+                        {fmt12(t)}
+                        <button type="button" aria-label={`Remove ${fmt12(t)} on ${d.long}`} onClick={() => removeTime(d.idx, t)}>×</button>
+                      </span>
+                    ))}
+                  </div>
+                  <div className="cs-addtime">
+                    <input
+                      type="time"
+                      value={drafts[d.idx] || DEFAULT_TIME}
+                      onChange={(e) => setDrafts({ ...drafts, [d.idx]: e.target.value })}
+                      aria-label={`New time for ${d.long}`}
+                    />
+                    <button type="button" className="cs-btn-outline" onClick={() => addTime(d.idx)}>+ Add time</button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </>
+        )}
+
+        <p className="cs-label">{selectedDays.length > 0 ? '3' : '2'} · How far ahead</p>
+        <div className="cs-chips">
+          {RANGES.map((r) => (
+            <button
+              key={r.id}
+              type="button"
+              className={`cs-chip ${rangeId === r.id ? 'active' : ''}`}
+              aria-pressed={rangeId === r.id}
+              onClick={() => setRangeId(r.id)}
+            >
+              {r.label}
+            </button>
+          ))}
+          <button
+            type="button"
+            className={`cs-chip ${rangeId === 'custom' ? 'active' : ''}`}
+            aria-pressed={rangeId === 'custom'}
+            onClick={() => setRangeId('custom')}
+          >
+            Custom end date
+          </button>
+          {rangeId === 'custom' && (
+            <input
+              type="date"
+              className="cs-field cs-date-inline"
+              value={customEnd}
+              min={toYMD(today)}
+              max={maxCustom}
+              onChange={(e) => setCustomEnd(e.target.value)}
+              aria-label="Custom end date"
+            />
+          )}
+        </div>
+
+        {formError && <p className="cs-error" role="alert">{formError}</p>}
+
+        <div className="cs-footer">
+          <span className="cs-hint">
+            {endDate ? `${fmtDate(toYMD(today), false)} to ${fmtDate(toYMD(endDate), false)}` : 'Pick an end date'} · Past times are skipped
+          </span>
+          <button type="button" className="cs-btn-primary" onClick={handleGenerate} disabled={!hasTimes}>
+            Create slots
+          </button>
+        </div>
+      </section>
+
+      {/* ============ Review card ============ */}
+      {slots !== null && (
+        <section className="cs-card">
+          <div className="cs-card-head">
+            <h3 className="cs-title">Review your slots</h3>
+            <button type="button" className="cs-btn-outline" onClick={addOneSlot}>+ Add a slot</button>
+          </div>
+          <p className="cs-sub cs-sub-spaced">
+            {okSlots.length} new {okSlots.length === 1 ? 'slot' : 'slots'}
+            {okSlots.length > 0 && ` · ${fmtDate(firstDate, false)} to ${fmtDate(lastDate, false)}`}
+            {skippedCount > 0 && ` · ${skippedCount} skipped`}
+          </p>
+
+          {slots.length === 0 && (
+            <div className="cs-empty">
+              <p>All slots removed.</p>
+              <p className="cs-sub">Add one slot, or change your pattern above and create again.</p>
+            </div>
+          )}
+
+          {weeks.map((w) => (
+            <div key={w.key} className="cs-week">
+              <p className="cs-weeklabel">
+                {w.key === 'invalid' ? 'Needs a date' : `Week of ${fmtDate(w.key, false)}`}
+              </p>
+              <div className="cs-rows">
+                {w.rows.map((s) => {
+                  const status = statusById[s.id]
+                  const bad = status !== 'ok'
+                  const flag = {
+                    exists: 'Already exists, skipped',
+                    duplicate: 'Duplicate, skipped',
+                    past: 'In the past, skipped',
+                    invalid: 'Add a date and time',
+                  }[status]
+                  const d = parseYMD(s.date)
+                  return (
+                    <div key={s.id} className={`cs-row ${bad ? 'warn' : ''}`}>
+                      <span className="cs-dow">{d ? DOW_SHORT[d.getDay()] : '--'}</span>
+                      <input
+                        type="date"
+                        className="cs-field cs-date"
+                        value={s.date}
+                        onChange={(e) => updateSlot(s.id, 'date', e.target.value)}
+                        aria-label="Slot date"
+                      />
+                      <input
+                        type="time"
+                        className="cs-field cs-time"
+                        value={s.time}
+                        onChange={(e) => updateSlot(s.id, 'time', e.target.value)}
+                        aria-label="Slot time"
+                      />
+                      {bad && (
+                        <span className="cs-flag"><AlertIcon /> {flag}</span>
+                      )}
+                      <button type="button" className="cs-icon-btn" aria-label="Remove slot" onClick={() => removeSlot(s.id)}>
+                        <TrashIcon />
+                      </button>
+                    </div>
+                  )
+                })}
+              </div>
+            </div>
+          ))}
+
+          <div className="cs-footer">
+            <button type="button" className="cs-link" onClick={() => setSlots(null)}>Start over</button>
+            <button
+              type="button"
+              className="cs-btn-primary"
+              disabled={okSlots.length === 0}
+              onClick={() => { setSaveError(''); setShowConfirm(true) }}
+            >
+              Save {okSlots.length} {okSlots.length === 1 ? 'slot' : 'slots'}
+            </button>
+          </div>
+        </section>
+      )}
+
+      {/* ============ Confirm popup ============ */}
+      {showConfirm && (
+        <div className="cs-overlay" onClick={() => !saving && setShowConfirm(false)}>
+          <div className="cs-modal" role="dialog" aria-modal="true" aria-labelledby="cs-confirm-title" onClick={(e) => e.stopPropagation()}>
+            <h3 id="cs-confirm-title" className="cs-title">Save {okSlots.length} {okSlots.length === 1 ? 'slot' : 'slots'}?</h3>
+            <p className="cs-sub">Students will be able to book these times right away.</p>
+            <div className="cs-summary">
+              <div><span>Period</span><span>{fmtDate(firstDate, false)} to {fmtDate(lastDate, false)}</span></div>
+              {popupBreakdown.map((b) => (
+                <div key={b.label}><span>{b.label}</span><span>{b.times}</span></div>
+              ))}
+              {skippedCount > 0 && <div><span>Skipped</span><span>{skippedCount}</span></div>}
+            </div>
+            {saveError && <p className="cs-error" role="alert">{saveError}</p>}
+            <div className="cs-modal-actions">
+              <button type="button" className="cs-btn-outline" onClick={() => setShowConfirm(false)} disabled={saving}>Go back</button>
+              <button type="button" className="cs-btn-primary" onClick={handleSave} disabled={saving}>
+                {saving ? 'Saving…' : 'Confirm and save'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ============ EXISTING SLOTS DISPLAY (commented out for now) ============
       {groupedSlots? Object.entries(groupedSlots).map(([date, slots]) => (
         <div key={date} className="slotDisplayer">
           <span><h3>{new Date(date).toLocaleDateString()}</h3></span>
@@ -109,6 +591,7 @@ export default function Slots() {
           </ul>
         </div>
       )):<p>No slots placed for now!</p>}
+      ========================================================================= */}
     </div>
   )
 }
