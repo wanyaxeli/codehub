@@ -51,6 +51,7 @@ function getQuiz(){
     .catch(error=>console.log(error))
   
 }
+
   function getTeacher(){
    
     if( user_id && role ==='teacher'){
