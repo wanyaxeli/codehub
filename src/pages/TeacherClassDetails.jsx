@@ -316,6 +316,7 @@ export default function TeacherClassDetails() {
     date:dates
    }
 
+   console.log('data....',data)
    axios.put(url,data,{
     withCredentials:true,
    })

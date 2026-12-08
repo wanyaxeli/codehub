@@ -1,108 +1,201 @@
-import React,{useState,useEffect,useContext} from 'react'
+import React, { useState, useEffect, useContext, useRef, useCallback } from 'react'
 import { context } from '../../App'
-import Header from '../../Components/global-layoutss/Header'
-import { Outlet,useNavigate ,useLocation} from 'react-router-dom'
+import Header, { getInitials } from '../../Components/global-layoutss/Header'
+import { Outlet, useNavigate, useLocation } from 'react-router-dom'
 import axios from 'axios'
-import { jwtDecode } from 'jwt-decode'
-import { Link2, Copy, Check, Gift, Sparkles, LayoutDashboard, BookOpen, FolderKanban, ListChecks } from 'lucide-react'
-import { motion, AnimatePresence } from 'framer-motion'
+import { LayoutDashboard, BookOpen, FolderKanban, ListChecks, Gift, LogOut } from 'lucide-react'
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
 import { useAuth } from '@/context/AuthContext'
-import {API} from '@/lib/api'
+import { API } from '@/lib/api'
+
+// Paths that should highlight each menu item (kept from your original logic).
+const dashboardLinks = [
+  '/student/dashboard',
+  '/student/dashboard/Details',
+  '/student/dashboard/Questions',
+  '/student/dashboard/Questions/attempted-questions',
+  '/student/dashboard/Questions/questionPage',
+  '/student/dashboard/Today%20Questions',
+  '/student/dashboard/display-questions',
+]
+const quizLinks = [
+  '/student/dashboard/My%20quizzes',
+  '/student/dashboard/My%20quizzes/Attemptedquizzes',
+  '/student/dashboard/My%20quizzes/quizzes',
+  '/student/dashboard/My%20%20quizzes',
+  '/student/dashboard/Quiz',
+]
+const lessonLinks = [
+  '/student/dashboard/My%20lessons',
+  '/student/dashboard/My%20%20lessons',
+  '/student/dashboard/StudentNotes/',
+]
 
 export default function StudentDashboard() {
-  const navigate=useNavigate()
+  const navigate = useNavigate()
+  const { pathname } = useLocation()
+  const { user, logout } = useAuth()
+  const { setStudent, student, proPic } = useContext(context)
+  const user_id = user?.id
 
-  const [StudentToken,setStudentToken]=useState('')
-  const location =useLocation()
-  const {pathname}=location
-  const {user}=useAuth()
-  const {setStudent, student}=useContext(context) // NOTE: assumes `student` is exposed by context provider
-  const user_id=user.id
-  const dashboardLinks=['/student/dashboard/Questions','/student/dashboard/Details','/student/dashboard/Questions/attempted-questions','/student/dashboard/Today%20Questions','/student/dashboard/display-questions','/student/dashboard/Questions/questionPage','/student/dashboard/Today%20Questions','/student/dashboard']
-  const quizLinks=['/student/dashboard/My%20quizzes/Attemptedquizzes','/student/dashboard/My%20quizzes/quizzes','/student/dashboard/My%20quizzes','/student/dashboard/My%20%20quizzes','/student/dashboard/Quiz']
-  const lessonLikns=['/student/dashboard/My%20lessons','/student/dashboard/StudentNotes/','/student/dashboard/My%20%20lessons']
+  const [menuOpen, setMenuOpen] = useState(false) // is the phone drawer open?
+  const drawerRef = useRef(null)
+  const reduceMotion = useReducedMotion() // respects "reduce motion" device setting
 
-  const handleToLessons=()=>{ navigate('My lessons') }
-  const handleToMyQuizzes=()=>{ navigate('My quizzes') }
-  const handleToMyProjects=()=>{ navigate('My projects') }
-  const handleToDashboard=()=>{ navigate('Details') }
-  const handleToReferrals=()=>{ navigate('Referrals') } 
+  const closeMenu = useCallback(() => setMenuOpen(false), [])
+  const toggleMenu = useCallback(() => setMenuOpen((open) => !open), [])
 
-  // ---- Referral state ----
-  const [copiedField, setCopiedField] = useState(null)
-  const refCode = student?.share_token || ''
-  const referralLink = refCode ? `${window.location.origin}/referral/${refCode}` : ''
-   console.log('aaa code',refCode)
-  const handleCopy = (field) => {
-    const value = field === 'link' ? referralLink : refCode
-    if (!value) return
-    navigator.clipboard.writeText(value)
-    setCopiedField(field)
-    setTimeout(() => setCopiedField(null), 2000)
-  }
-
-  // ---- Nav items (drives sidebar UI below) ----
+  // ---- One list drives BOTH the laptop sidebar and the phone drawer ----
   const navItems = [
-    { label: 'dashboard', icon: LayoutDashboard, active: dashboardLinks.includes(pathname), onClick: handleToDashboard },
-    { label: 'my lessons', icon: BookOpen, active: lessonLikns.includes(pathname), onClick: handleToLessons },
-    { label: 'my classwork projects', icon: FolderKanban, active: pathname==='/student/dashboard/My%20projects', onClick: handleToMyProjects },
-    { label: 'my quizzes', icon: ListChecks, active: quizLinks.includes(pathname), onClick: handleToMyQuizzes },
-    { label: 'refer and earn ', icon: Gift, active: pathname==='/student/dashboard/Referrals', onClick: handleToReferrals },
- 
+    { label: 'dashboard', icon: LayoutDashboard, to: 'Details', active: dashboardLinks.includes(pathname) },
+    { label: 'my lessons', icon: BookOpen, to: 'My lessons', active: lessonLinks.includes(pathname) },
+    { label: 'my classwork projects', icon: FolderKanban, to: 'My projects', active: pathname === '/student/dashboard/My%20projects' },
+    { label: 'my quizzes', icon: ListChecks, to: 'My quizzes', active: quizLinks.includes(pathname) },
+    { label: 'refer and earn', icon: Gift, to: 'Referrals', active: pathname === '/student/dashboard/Referrals' },
   ]
 
+  const firstname = student?.user?.first_name
+  const lastname = student?.user?.last_name
+  const fullName = [firstname, lastname].filter(Boolean).join(' ')
 
-  function Student(){
-   if( user_id){
-    const url=`${API}/getstudent/${user_id}`
-    axios.get(url)
-    .then(res=>{
-      console.log('student',res.data)
-      const data= res.data
-      setStudentToken(data.share_token)
-      setStudent(data)
-    })
-    .catch(error=>console.log(error))
-   }
+  const handleLogout = async () => {
+    await logout()
+    localStorage.removeItem('refpopup_open')
+    navigate('/')
   }
- 
-  useEffect(()=>{
-    Student()
-    },[,user_id])
-  
+
+  // Load the student record (same request as before, with safer dependencies).
+  useEffect(() => {
+    if (!user_id) return
+    axios
+      .get(`${API}/getstudent/${user_id}`)
+      .then((res) => setStudent(res.data))
+      .catch((error) => console.log(error))
+  }, [user_id])
+
+  // Close the drawer whenever the page changes.
+  useEffect(() => {
+    setMenuOpen(false)
+  }, [pathname])
+
+  // While the drawer is open: Escape closes it, the page behind can't scroll,
+  // and keyboard focus moves into the drawer.
+  useEffect(() => {
+    if (!menuOpen) return
+    const onKey = (e) => {
+      if (e.key === 'Escape') setMenuOpen(false)
+    }
+    document.addEventListener('keydown', onKey)
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    drawerRef.current?.focus()
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      document.body.style.overflow = previousOverflow
+    }
+  }, [menuOpen])
+
+  // If the screen grows to laptop size (e.g. rotating a tablet), close the drawer.
+  useEffect(() => {
+    const query = window.matchMedia('(min-width: 1024px)')
+    const onChange = (e) => {
+      if (e.matches) setMenuOpen(false)
+    }
+    query.addEventListener('change', onChange)
+    return () => query.removeEventListener('change', onChange)
+  }, [])
+
+  const renderNav = () => (
+    <ul className='ds-nav'>
+      {navItems.map(({ label, icon: Icon, active, to }) => (
+        <li key={label}>
+          <button
+            type='button'
+            className={`ds-nav-item${active ? ' active' : ''}`}
+            aria-current={active ? 'page' : undefined}
+            onClick={() => {
+              navigate(to)
+              setMenuOpen(false)
+            }}
+          >
+            <Icon size={18} strokeWidth={2} aria-hidden='true' />
+            <span>{label}</span>
+          </button>
+        </li>
+      ))}
+    </ul>
+  )
 
   return (
     <div className='StudentDashboardWrapper'>
-        <Header/>
-        {/* <div className='dashBoardContainer  '>
-        <aside className='flex flex-col bg-green-300 !text-black'>
-          <ul>
-            <li className={dashboardLinks.includes(pathname)?'active':""} onClick={handleToDashboard} >dashboard</li>
-            <li className={lessonLikns.includes(pathname)?'active':""} onClick={handleToLessons} >my lessons</li>
-            <li className={pathname==='/student/dashboard/My%20projects'?'active':""} onClick={handleToMyProjects}>my classwork projects</li>
-            <li className={quizLinks.includes( pathname)?'active':""} onClick={handleToMyQuizzes}>my quizzes</li>
-          </ul>      */}
-        <div className='dashBoardContainer '>
-        <aside className='sidebar'>
-          <ul className='sidebarNav'>
-            {navItems.map(({label, icon:Icon, active, onClick}) => (
-              <li key={label} className={active ? 'active' : ''} onClick={onClick}>
-                <Icon size={18} strokeWidth={2} className='sidebarIcon' />
-                <span>{label}</span>
-              </li>
-            ))}
-          </ul>
+      <Header menuOpen={menuOpen} onMenuClick={toggleMenu} />
 
-      
+      <div className='ds-body'>
+        {/* Laptop sidebar (hidden below 1024px by CSS) */}
+        <aside className='ds-sidebar' aria-label='Dashboard navigation'>
+          <nav>{renderNav()}</nav>
         </aside>
-        <main>
-           <div className='mainInnerWrapper '>
-           <Outlet/>
-           </div>
+
+        <main className='ds-main'>
+          <div className='mainInnerWrapper'>
+            <Outlet />
+          </div>
         </main>
       </div>
-       </div>
-    
+
+      {/* Phone / tablet drawer */}
+      <AnimatePresence>
+        {menuOpen && (
+          <motion.div
+            key='scrim'
+            className='ds-scrim'
+            onClick={closeMenu}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: reduceMotion ? 0 : 0.2 }}
+          />
+        )}
+        {menuOpen && (
+          <motion.aside
+            key='drawer'
+            id='ds-drawer'
+            ref={drawerRef}
+            className='ds-drawer'
+            role='dialog'
+            aria-modal='true'
+            aria-label='Dashboard menu'
+            tabIndex={-1}
+            initial={{ x: '-100%' }}
+            animate={{ x: 0 }}
+            exit={{ x: '-100%' }}
+            transition={reduceMotion ? { duration: 0 } : { type: 'tween', duration: 0.25, ease: 'easeOut' }}
+          >
+            <div className='ds-drawer-profile'>
+              <div className='ds-avatar' aria-hidden='true'>
+                {proPic ? (
+                  <img src={`https://res.cloudinary.com/dbxsncq5r/${proPic}`} alt='' />
+                ) : (
+                  getInitials(firstname, lastname) || 'U'
+                )}
+              </div>
+              <div>
+                <p className='ds-drawer-name'>{fullName || 'Student'}</p>
+                <p className='ds-drawer-role'>Student</p>
+              </div>
+            </div>
+
+            <nav>{renderNav()}</nav>
+
+            <div className='ds-drawer-footer'>
+              <button type='button' className='ds-nav-item ds-nav-item--logout' onClick={handleLogout}>
+                <LogOut size={18} strokeWidth={2} aria-hidden='true' />
+                <span>logout</span>
+              </button>
+            </div>
+          </motion.aside>
+        )}
+      </AnimatePresence>
+    </div>
   )
 }
-

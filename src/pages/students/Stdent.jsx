@@ -79,7 +79,7 @@ export default function Stdent() {
     const first_name=splitname[0]
     const last_name=splitname[1]
     const data={...classManagement,...{first_name:first_name,roomType:'coding',last_name:last_name}}
-    axios.post(url,data,{withCredentials})
+    axios.post(url,data,{withCredentials:true})
     .then(res=>{
       SetClassManagement(initialState)
       alert(res.data)

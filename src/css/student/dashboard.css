@@ -1,0 +1,164 @@
+/* a full-screen column (header on top, content fills the rest).
+         100dvh = the REAL visible height on phones. */
+.StudentDashboardWrapper{
+  --ds-header-h: 56px;      /* header height on phones/tablets */
+  --ds-sidebar-w: 260px;
+  width: 100%;
+  height: 100vh;            /* fallback for old browsers */
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+@media (min-width: 1024px){
+  .StudentDashboardWrapper{ --ds-header-h: 70px; }
+}
+
+/* ---------- Page layout ---------- */
+
+/*  .ds-body - holds sidebar + content below the header */
+.ds-body{
+  flex: 1;
+  min-height: 0;          /* lets the content area scroll instead of growing */
+  display: flex;
+  background: #f1f5f9;
+  color: #000;
+  overflow: hidden;
+}
+
+/*  .ds-main - the scrolling content area (replaces "main" inside .dashBoardContainer) */
+.ds-main{
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* ---------- Laptop sidebar ---------- */
+
+/*  .ds-sidebar - hidden on phones/tablets, visible from 1024px */
+.ds-sidebar{
+  display: none;
+  flex: 0 0 var(--ds-sidebar-w);
+  width: var(--ds-sidebar-w);
+  background: #fff;
+  border-right: 1px solid #e5e7eb;
+  padding: 1.3rem 1.25rem;
+  overflow-y: auto;
+}
+@media (min-width: 1024px){
+  .ds-sidebar{ display: block; }
+}
+
+/* ---------- Menu list (used by sidebar AND drawer) ---------- */
+
+/*  .ds-nav - the list of links */
+.ds-nav{
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/*  .ds-nav-item - one link. 44px tall = easy to tap with a finger */
+.ds-nav-item{
+  width: 100%;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #4b5563;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  text-align: left;
+  text-transform: capitalize;
+  cursor: pointer;
+  transition: background-color .15s ease, color .15s ease;
+}
+.ds-nav-item svg{ flex: none; color: #9ca3af; transition: color .15s ease; }
+
+/* Hover only on devices that really have a mouse (no "sticky hover" on touch screens) */
+@media (hover: hover){
+  .ds-nav-item:hover{ background: #e6f6f9; color: #0b3b46; }
+  .ds-nav-item:hover svg{ color: #0097b2; }
+}
+
+/*  .ds-nav-item.active - the page you are on */
+.ds-nav-item.active{
+  background: #0097b2;
+  color: #fff;
+  font-weight: 600;
+}
+.ds-nav-item.active svg{ color: #fff; }
+
+/*  .ds-nav-item--logout - red tint for the logout row in the drawer */
+.ds-nav-item--logout{ color: #b91c1c; }
+@media (hover: hover){
+  .ds-nav-item--logout:hover{ background: #fef2f2; color: #dc2626; }
+  .ds-nav-item--logout:hover svg{ color: #dc2626; }
+}
+.ds-nav-item--logout svg{ color: #dc2626; }
+
+/* ---------- Phone / tablet drawer ---------- */
+
+/*  .ds-scrim - the dark layer behind the drawer; tap it to close */
+.ds-scrim{
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgba(15, 25, 35, .5);
+}
+
+/*  .ds-drawer - the slide-out panel */
+.ds-drawer{
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 51;
+  width: min(300px, 85vw);
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  color: #0f172a;
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+  overflow-y: auto;          /* scrolls on short screens, e.g. phones in landscape */
+  outline: none;
+  box-shadow: 8px 0 24px rgba(15, 25, 35, .18);
+}
+.ds-drawer nav{ flex: 1; padding: 12px; }
+
+/*  .ds-drawer-profile - avatar + name at the top of the drawer */
+.ds-drawer-profile{
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  border-bottom: 1px solid #e5e7eb;
+}
+/*  .ds-drawer-name / .ds-drawer-role - text inside the profile block */
+.ds-drawer-name{ margin: 0; font-size: 15px; font-weight: 600; color: #0f172a; text-transform: capitalize; }
+.ds-drawer-role{ margin: 2px 0 0; font-size: 13px; color: #64748b; }
+
+/*  .ds-drawer-footer - sticks logout to the bottom of the drawer */
+.ds-drawer-footer{
+  padding: 12px;
+  border-top: 1px solid #e5e7eb;
+}
+
+/* The drawer is a phone/tablet feature: never show it on laptops */
+@media (min-width: 1024px){
+  .ds-scrim,
+  .ds-drawer{ display: none; }
+}
