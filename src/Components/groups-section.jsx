@@ -4,6 +4,7 @@ import axios from 'axios'
 import { GroupTable } from '../Components/group-table'
 import { ChevronLeft,ChevronRight,X } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import { API } from '@/lib/api'
 const ITEMS_PER_PAGE=7
 const TEACHERS = [
   'John Smith',
@@ -12,6 +13,7 @@ const TEACHERS = [
   'Emily Rodriguez',
   'David Williams',
 ];
+import { API } from '@/lib/api'
 export default function GroupSection({onViewGroup}) {
     const initialState= {name:"",grade:'',firstLessonTime:'',secondLessonTime:"",firstLesson:'',secondLesson:''}
     const [values,setValues]=useState(initialState)
@@ -70,7 +72,7 @@ export default function GroupSection({onViewGroup}) {
        
     //     const data= {...values,...{first_name:first_name,last_name:last_name}}
     //     console.log(data)
-    //     const url=`https://api.codingscholar.com/teacherClassRoom/`
+    //     const url=`${API}/teacherClassRoom/`
     //     // axios.post(url,)
     // }else{
     //     alert('Error fill in all inputs')
@@ -79,7 +81,7 @@ export default function GroupSection({onViewGroup}) {
     // const handleToTeacherClass=()=>{
     //     navigate('/teacher/dashboard/Teacher Group Class')
     // }
-    const groupurl="https://api.codingscholar.com/class_groups/"
+    const groupurl="${API}/class_groups/"
     const fetchgroups=async()=>{
       const allgroups=await axios.get(groupurl)
 

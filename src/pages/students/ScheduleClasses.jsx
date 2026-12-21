@@ -1,6 +1,7 @@
 import React,{useState,useEffect} from 'react'
 import { useLocation } from 'react-router-dom'
 import axios from 'axios'
+import { API } from '@/lib/api'
 export default function ScheduleClasses() {
   const initialState={day:'',time:''}
   const [fullDaysdata,setData]=useState([])
@@ -23,7 +24,7 @@ export default function ScheduleClasses() {
        // Convert local date & time to UTC
       // const localDateTime = new Date(`${values.date}T${values.time}`);
       // const utcDateTime = localDateTime.toISOString();
-      const url=`https://api.codingscholar.com/StudentLesson/${id}`
+      const url=`${API}/StudentLesson/${id}`
       const data = {
         lesson_schedule: fullDaysdata,
         roomType:lessontype,

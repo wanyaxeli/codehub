@@ -1,6 +1,7 @@
 import { Accessibility, ArrowLeft, Calendar, Check, Edit2, Plus, Trash2, User, Users, X } from "lucide-react";
 import React, { useEffect, useState } from "react";
 import axios from "axios";
+import { API } from '@/lib/api'
 import AddStudents from "../pages/AddStudents";
 
 // const allstudents = [
@@ -73,17 +74,17 @@ export default function GroupDetails({group,onBack}){
     const [changedTeacher,setChangedTeacher]=useState()
    
 
-    const student_url='https://api.codingscholar.com/student/'
-    const teachers_url ='https://api.codingscholar.com/registerTeacher/'
-    const saveroom_url=`https://api.codingscholar.com/CreateClassGroupRoomView/${group.id}`
-    const studentaddurl=`https://api.codingscholar.com/AddStudentToGroup/${group.id}`
-    const scheduleclasses_url =`https://api.codingscholar.com/GroupLessonView/${group.id}`
+    const student_url='${API}/student/'
+    const teachers_url ='${API}/registerTeacher/'
+    const saveroom_url=`${API}/CreateClassGroupRoomView/${group.id}`
+    const studentaddurl=`${API}/AddStudentToGroup/${group.id}`
+    const scheduleclasses_url =`${API}/GroupLessonView/${group.id}`
     // const scheduleclasses_url=''
-    const deletegroup=`https://api.codingscholar.com/DeleteGroupclass/${group.id}`
-    const students_in_group_url=`https://api.codingscholar.com/studentInGroup/${group.id}`
-    const group_lesson_url=`https://api.codingscholar.com/Get_SpecificGroup_ClassSchedule/${group.id}`
-    const group_details=`https://api.codingscholar.com/Get_class_group_room/${group.id}`
-    const remove_student=`https://api.codingscholar.com/RemoveStudentInGroupClass/${group.id}`
+    const deletegroup=`${API}/DeleteGroupclass/${group.id}`
+    const students_in_group_url=`${API}/studentInGroup/${group.id}`
+    const group_lesson_url=`${API}/Get_SpecificGroup_ClassSchedule/${group.id}`
+    const group_details=`${API}/Get_class_group_room/${group.id}`
+    const remove_student=`${API}/RemoveStudentInGroupClass/${group.id}`
 
 
     const fetchgroup_students=async()=>{

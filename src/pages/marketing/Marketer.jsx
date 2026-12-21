@@ -1,5 +1,6 @@
 import React ,{useState}from 'react'
 import axios from 'axios'
+import { API } from '@/lib/api'
 export default function AddMarketer() {
   const initialState={
     last_name:'',first_name:"",email:'',countryName:'',phone_number:'',password:'',confirm_password:""
@@ -38,7 +39,7 @@ export default function AddMarketer() {
 }
   function login(data){
     // const url ='http://127.0.0.1:8000/registerTeacher/'
-    const url ='https://api.codingscholar.com/Register_Marketer/'
+    const url =`${API}/Register_Marketer/`
     axios.post(url,data,{
         headers:{
             'Content-Type':'application/json'

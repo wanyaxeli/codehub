@@ -136,7 +136,7 @@ useEffect(()=>{
 //   }, [UserToken]);
   const fetchIceServers = async () => {
     try {
-      const response = await fetch("https://api.codingscholar.com/get-ice-servers/",{credentials: 'include'});
+      const response = await fetch(`${API}/get-ice-servers/`,{credentials: 'include'});
       const data = await response.json();
       return data.iceServers || []
     } catch (error) {
@@ -420,7 +420,7 @@ useEffect(()=>{
     function getTrailClass(){
         if(bookingId){
             const code = bookingId
-            const url=`https://api.codingscholar.com/trialClass/${code}`
+            const url=`${API}/trialClass/${code}`
             axios.get(url)
             .then(res=>{
                 const data=res.data
@@ -547,7 +547,7 @@ useEffect(()=>{
     }, [timeLeft])
    function SubmitProeject(){
   
-        const url ='https://api.codingscholar.com/Project/'
+        const url =`${API}/Project/`
         axios.post(url,{projectLink:project},{ withCredentials:true,})
         .then(res=>{
             console.log(res.data)

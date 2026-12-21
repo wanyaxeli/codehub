@@ -1,5 +1,6 @@
 import React,{useState,useEffect} from 'react'
 import axios from 'axios'
+import { API } from '@/lib/api'
 export default function AddStudents() {
   const initialState={
     first_name:'',
@@ -38,7 +39,7 @@ export default function AddStudents() {
 }
 function login(data){
   // const url ='http://127.0.0.1:8000/registerTeacher/'
-  const url ='https://api.codingscholar.com/student/'
+  const url =`${API}/student/`
   axios.post(url,data,{
       headers:{
           'Content-Type':'application/json'

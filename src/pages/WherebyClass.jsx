@@ -7,6 +7,7 @@ import { useRoomConnection } from "@whereby.com/browser-sdk/react";
 import axios from "axios";
 import Whereby from '../Components/WhereBy';
 import WherebyIframe from '../Components/WhereBy';
+import { API } from '@/lib/api'
 // export default function WherebyClass({code}) {
 //   const [roomUrl, setRoomUrl] = useState(null);
 //   // const [connection, setConnection] = useState(null);
@@ -16,7 +17,7 @@ import WherebyIframe from '../Components/WhereBy';
 //   useEffect(() => {
 //    if(code){
 //      console.log('code',code)
-//     axios.post("https://api.codingscholar.com/create_whereby_room/", {
+//     axios.post(`${API}/create_whereby_room/`, {
 //       class_name: code
 //     }).then(res => {
 //       console.log("data",res.data)
@@ -112,7 +113,7 @@ export default function WherebyClass({ StudentUser_id,code,role,studentName ,typ
     if(typeOfClass==='oneOnone'){
       if (code && role && StudentUser_id) {
         axios
-          .post('https://api.codingscholar.com/create_whereby_room/', {
+          .post(`${API}/create_whereby_room/`, {
             class_name: `${StudentUser_id}-${code}`,
             role: role, 
           })
@@ -127,7 +128,7 @@ export default function WherebyClass({ StudentUser_id,code,role,studentName ,typ
     }else if(typeOfClass==='group'){
       if (code && role) {
         axios
-          .post('https://api.codingscholar.com/create_whereby_room/', {
+          .post(`${API}/create_whereby_room/`, {
             class_name:code,
             role: role, 
           })

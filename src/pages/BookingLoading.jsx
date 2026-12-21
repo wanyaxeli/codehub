@@ -1,6 +1,7 @@
 import React,{useState,useEffect} from 'react'
 import { useParams ,useNavigate} from 'react-router-dom';
 import axios from 'axios';
+import { API } from '@/lib/api'
 export default function BookingLoading() {
     const { name, token } = useParams();
     const navigate=useNavigate()
@@ -9,7 +10,7 @@ export default function BookingLoading() {
         const verifyToken = async () => {
           if(token){
             try {
-                const response = await fetch("https://api.codingscholar.com/verify-class-token/", {
+                const response = await fetch(`${API}/verify-class-token/`, {
                   method: "POST",
                   headers: {
                     "Content-Type": "application/json",

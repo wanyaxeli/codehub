@@ -1,12 +1,14 @@
 import React,{useState} from 'react'
 import ReactDOM from 'react-dom'; // Correct import
 import axios from 'axios';
+import { API } from '@/lib/api'
+
 export default function DeletePopUp({setOpenDeletePop,lesson,getNotes}) {
     const[res,setRes]=useState('')
     const handleDelete=()=>{
      const lessonId=lesson.lessonId
     console.log(lessonId)
-    const url = `https://api.codingscholar.com/DeleteclassNotes/${encodeURIComponent(lessonId)}`;
+    const url = `${API}/DeleteclassNotes/${encodeURIComponent(lessonId)}`;
     axios.delete(url)
     .then(res=>{
       console.log(res.data)

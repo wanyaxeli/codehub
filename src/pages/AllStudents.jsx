@@ -1,11 +1,12 @@
 import React,{useState,useEffect} from 'react'
 import axios from 'axios'
+import { API } from '@/lib/api'
 import { useNavigate } from 'react-router-dom'
 export default function AllStudents() {
     const [student,setStudent]=useState([])
     const navigate=useNavigate()
     function getStudent(){
-    const url='https://api.codingscholar.com/student/'
+    const url=`${API}/student/`
     axios.get(url,{headers:{
         'Authorization':'application/json'
     }})

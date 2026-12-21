@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import {API} from '../lib/api'
+import {API} from '@/lib/api'
 // import { useAloneGuard } from "./whereby_alone_guard";
 
 export default function WherebyIframe({ roomUrl,code,studentUserId }) {
@@ -19,7 +19,7 @@ export default function WherebyIframe({ roomUrl,code,studentUserId }) {
   
 
   //  mark that a person has joined a room and the time they did join
-   const API_URL = 'https://api.codingscholar.com'
+   const API_URL = '${API}'
    const updateclassOnJoin=async()=>{
     try{
       // console.log('updating on classjoin,,')
