@@ -8,7 +8,7 @@ import { API } from '../../lib/api'
 import { fetchSchedule, lessonToCalendarEvent, slotToBlock,slotRowToItem, sameInstant } from '@/utils/calendar_utils'
 import MonthView from '@/Components/calendar/monthview'
 import WeekView from '@/Components/calendar/weekview'
-import CreateSlotModal from '@/Components/calendar/createSlotsModal'
+import CreateSlotModal from '@/Components/calendar/createSlotsModal_weekview_'
 import { DateTime } from 'luxon'
 import { USER_TIME_ZONE, rescheduleClass, classIdOf } from '@/utils/calendar_utils'
 import RescheduleDialog from '@/Components/calendar/rescheduledialog'
@@ -17,28 +17,28 @@ import RescheduleDialog from '@/Components/calendar/rescheduledialog'
 
 const SLOTS_URL = `${API}/Myslots/` // same endpoint the Slots page already uses
 
-const raw= [
-  { "id": 201, 
-    "date": "2026-11-24", 
-    "time": "10:00",
-     "datetime_utc": "2026-11-24T07:00:00Z", 
-     "duration": 60, 
-     "status": "expired", 
-     "is_booked": false, 
-     "is_completed": false, 
-     "student_id": null, 
-     "student_name": null, 
-     "lesson_title": null ,
-      "subject": "Math" },
-  { "id": 202, "date": "2026-11-25", "time": "14:00", "datetime_utc": "2026-11-25T11:00:00Z", "duration": 60, "status": "completed", "is_booked": true, "is_completed": true, "student_id": 91, "student_name": "Zawadi M.", "lesson_title": "Adding fractions" , "subject": "Math" },
-  { "id": 203, "date": "2026-11-26", "time": "16:00", "datetime_utc": "2026-11-26T13:00:00Z", "duration": 45, "status": "missed", "is_booked": true, "is_completed": false, "student_id": 77, "student_name": "Imani W.", "lesson_title": "Place value","subject": "Math" },
-  { "id": 204, "date": "2026-12-01", "time": "09:00", "datetime_utc": "2026-12-01T06:00:00Z", "duration": 60, "status": "completed", "is_booked": true, "is_completed": true, "student_id": 62, "student_name": "Noah B.", "lesson_title": "Subtraction: horizontal", "subject": "Math" },
-  { "id": 205, "date": "2026-12-03", "time": "17:00", "datetime_utc": "2026-12-03T14:00:00Z", "duration": 60, "status": "expired", "is_booked": false, "is_completed": false, "student_id": null, "student_name": null, "lesson_title": null , "subject": "Math" },
-  { "id": 206, "date": "2026-12-07", "time": "10:00", "datetime_utc": "2026-12-07T07:00:00Z", "duration": 60, "status": "open", "is_booked": false, "is_completed": false, "student_id": null, "student_name": null, "lesson_title": null ,"subject": "Math" },
-  { "id": 207, "date": "2026-12-08", "time": "14:30", "datetime_utc": "2026-12-08T11:30:00Z", "duration": 45, "status": "booked_upcoming", "is_booked": true, "is_completed": false, "student_id": 91, "student_name": "Zawadi M.", "lesson_title": "Equal groups","subject":"Math" },
-  { "id": 208, "date": "2026-12-10", "time": "16:00", "datetime_utc": "2026-12-10T13:00:00Z", "duration": 60, "status": "booked_upcoming", "is_booked": true, "is_completed": false, "student_id": 77, "student_name": "Imani W.", "lesson_title": "Number lines","subject": "Math" },
-  { "id": 209, "date": "2026-12-12", "time": "09:00", "datetime_utc": "2026-12-12T06:00:00Z", "duration": 60, "status": "open", "is_booked": false, "is_completed": false, "student_id": null, "student_name": null, "lesson_title": null ,"subject": "Math" }
-]
+// const raw= [
+//   { "id": 201, 
+//     "date": "2026-11-24", 
+//     "time": "10:00",
+//      "datetime_utc": "2026-11-24T07:00:00Z", 
+//      "duration": 60, 
+//      "status": "expired", 
+//      "is_booked": false, 
+//      "is_completed": false, 
+//      "student_id": null, 
+//      "student_name": null, 
+//      "lesson_title": null ,
+//       "subject": "Math" },
+//   { "id": 202, "date": "2026-11-25", "time": "14:00", "datetime_utc": "2026-11-25T11:00:00Z", "duration": 60, "status": "completed", "is_booked": true, "is_completed": true, "student_id": 91, "student_name": "Zawadi M.", "lesson_title": "Adding fractions" , "subject": "Math" },
+//   { "id": 203, "date": "2026-11-26", "time": "16:00", "datetime_utc": "2026-11-26T13:00:00Z", "duration": 45, "status": "missed", "is_booked": true, "is_completed": false, "student_id": 77, "student_name": "Imani W.", "lesson_title": "Place value","subject": "Math" },
+//   { "id": 204, "date": "2026-12-01", "time": "09:00", "datetime_utc": "2026-12-01T06:00:00Z", "duration": 60, "status": "completed", "is_booked": true, "is_completed": true, "student_id": 62, "student_name": "Noah B.", "lesson_title": "Subtraction: horizontal", "subject": "Math" },
+//   { "id": 205, "date": "2026-12-03", "time": "17:00", "datetime_utc": "2026-12-03T14:00:00Z", "duration": 60, "status": "expired", "is_booked": false, "is_completed": false, "student_id": null, "student_name": null, "lesson_title": null , "subject": "Math" },
+//   { "id": 206, "date": "2026-12-07", "time": "10:00", "datetime_utc": "2026-12-07T07:00:00Z", "duration": 60, "status": "open", "is_booked": false, "is_completed": false, "student_id": null, "student_name": null, "lesson_title": null ,"subject": "Math" },
+//   { "id": 207, "date": "2026-12-28", "time": "14:30", "datetime_utc": "2026-12-08T11:30:00Z", "duration": 45, "status": "booked_upcoming", "is_booked": true, "is_completed": false, "student_id": 91, "student_name": "Zawadi M.", "lesson_title": "Equal groups","subject":"Math" },
+//   { "id": 208, "date": "2026-12-29", "time": "16:00", "datetime_utc": "2026-12-10T13:00:00Z", "duration": 60, "status": "booked_upcoming", "is_booked": true, "is_completed": false, "student_id": 77, "student_name": "Imani W.", "lesson_title": "Number lines","subject": "Math" },
+//   { "id": 209, "date": "2026-12-27", "time": "09:00", "datetime_utc": "2026-12-12T06:00:00Z", "duration": 60, "status": "open", "is_booked": false, "is_completed": false, "student_id": null, "student_name": null, "lesson_title": null ,"subject": "Math" }
+// ]
 
 export default function Calendar() {
   const [view, setView] = useState('week') // 'week' | 'month'
@@ -65,7 +65,8 @@ const viewsRef = useRef(null)
 useEffect(() => { viewsRef.current?.toggleAttribute('inert', loading) }, [loading])
 
   const loadSlots = useCallback((signal) =>track(async()=> {
-    // const raw = await fetchSchedule(SLOTS_URL, signal)
+    const raw = await fetchSchedule(SLOTS_URL, signal)
+    console.log("RAW SLOTS....",raw)
     if (!signal?.aborted) setSlots(raw.map(slotRowToItem).filter(Boolean))
   }), [track])
 
@@ -86,6 +87,7 @@ useEffect(() => {
 }, [loadLessons, loadSlots])
 
 const reloadAll = useCallback(() => { loadLessons(); loadSlots() }, [loadLessons, loadSlots])
+const reloadslots=useCallback(() => { loadSlots() }, [loadSlots])
 
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(''), 3000); return () => clearTimeout(t) }, [toast])
     console.log('\n___CALENDAR DATA___\n', data, '\n__SLOTS___\n', slots,'\n\n')
@@ -138,6 +140,7 @@ const actions = { onReschedule: setResched, onProposeReschedule: setResched, onA
           events={events}
           slots={slots}
           toggle={toggle}
+          onRefetchSlots={()=>reloadslots()}
           focusDate={focusDate} 
           onFocusChange={setFocusDate} 
           onBulkSlots={openBulkSlots}
@@ -155,6 +158,7 @@ const actions = { onReschedule: setResched, onProposeReschedule: setResched, onA
         onFocusChange={setFocusDate} 
         onBulkSlots={openBulkSlots} 
         toggle={toggle} 
+        onSavedSlots={(msg) => { setToast(msg); reloadslots() }}
         onOpenDetails={handleEventClick} />
       )}
       </div>
@@ -172,7 +176,7 @@ const actions = { onReschedule: setResched, onProposeReschedule: setResched, onA
           events={events}
           slots={slots}
           onClose={() => setDraft(null)}
-          onSaved={(msg) => { setDraft(null); setToast(msg); loadSlots() }}
+          onSaved={(msg) => { setDraft(null); setToast(msg); reloadslots() }}
         />
       )}
       {resched && (

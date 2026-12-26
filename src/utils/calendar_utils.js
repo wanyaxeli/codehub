@@ -54,7 +54,7 @@ function normalizeStatus(item, startDT, endDT) {
 
 
 function normalizeSlotStatus(row, startDT, endDT) {
-  const booked = row.is_booked ?? ['upcoming', 'completed', 'missed'].includes(row.status)
+  const booked = row.booked ?? ['upcoming', 'completed', 'missed'].includes(row.status)
   const completed = row.is_completed ?? row.status === 'completed'
   const now = DateTime.now()
   if (booked) {
@@ -117,7 +117,7 @@ export function slotRowToItem(row) {
     durationMin,
     status: normalizeSlotStatus(row, startDT, endDT),
     title: row.lesson_title || '',
-    subject: row.subject ?? '',
+    subject: row.subject ?? row.subject_type ?? '',
     who: row.student_name ?? '',
     isSlotClass: true, // lets the card/popover code show the "Slot" badge with no other changes
     assignmentStatus: row.assignment_status ?? null,

@@ -27,6 +27,8 @@ export default function ClassPopover({ ev, rect, onClose, h = {} }) {
   const reqTime = req && fmtDT(DateTime.fromISO(req.requested_date_time, { zone: 'utc' }).setZone(USER_TIME_ZONE))
   const curTime = fmtDT(DateTime.fromISO(ev.start))
   const run = (fn) => () => { fn?.(ev); onClose() }
+  // open/expired slots have no student, so they get their own actions
+  const plainSlot = (ev.kind === 'slot' || ev.isSlotClass) && ['open', 'expired'].includes(ev.status)
 
   return (
     <div className="wk-pop" ref={ref} role="dialog" aria-label={ev.title} style={{ left, top }}>
@@ -68,7 +70,15 @@ export default function ClassPopover({ ev, rect, onClose, h = {} }) {
       {(ev.status === 'missed' || (ev.status === 'upcoming' && !req)) && (
         <button className="wk-btn wk-btn--primary" onClick={run(h.onReschedule)}>Reschedule</button>
       )}
-      <button className="wk-btn" onClick={run(h.onOpenDetails)}>Go to details</button>
+      {plainSlot && (
+  <>
+    {/* <button className="wk-btn wk-btn--primary" onClick={run(h.onReschedule)}>Reschedule</button> */}
+    {/*  opens the popup to delete one slot or the whole schedule */}
+    <button className="wk-btn wk-btn--danger" onClick={run(h.onDelete)}>Delete</button>
+  </>
+)}
+      {/* there's no class to show for an open/expired slot */}
+{!plainSlot && <button className="wk-btn" onClick={run(h.onOpenDetails)}>Go to details</button>}
     </div>
   )
 }

@@ -23,6 +23,7 @@
 }
 
 
+
 /* loading overlay */
 .cal-root { position: relative; display: flex; flex: 1; min-width: 0; width: 100%; height: 100%; }
 .cal-views { display: flex; flex: 1; min-width: 0; width: 100%; height: 100%; }
@@ -180,7 +181,7 @@
 .wk-card__tags { grid-area: tags; display: flex; align-items: center; gap: 4px; min-width: 0; }
 .wk-card__who { grid-area: who; overflow: hidden; font-size: 11.5px; line-height: 15px; text-overflow: ellipsis; white-space: nowrap; }
 /* open / expired slots: same card, but click-through so you can still create inside them */
-.wk-card[data-plain] { pointer-events: none; z-index: 1; cursor: pointer; box-shadow: none; border-style: dashed; border-left-style: solid;}
+.wk-card[data-plain] {  z-index: 1; cursor: pointer; box-shadow: none; border-style: dashed; border-left-style: solid;}
 .wk-card[data-size="plain"] { grid-template-areas: "title" "who"; }
 
 /* card sizes by class length */
@@ -195,6 +196,7 @@
 .wk-badge[data-subject="coding"]::before { background: #8b5cf6; }
 .wk-badge--slot { background: var(--c-ink); border-color: var(--c-ink); color: var(--c-bg); }
 .wk-badge--slot::before { display: none; }
+
 
 /* state decorations */
 .wk-card[data-status="live"] { box-shadow: 0 4px 14px rgba(10, 127, 154, .35); }
@@ -296,6 +298,29 @@
 .wm-btn { height: 44px; padding: 0 18px; border: 0; border-radius: 10px; background: transparent; color: #3a4a5c; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
 .wm-btn--primary { padding: 0 22px; background: #1c2b3a; color: #fff; }
 .wm-btn:disabled, .wm-x:disabled { opacity: .5; cursor: not-allowed; }
+
+/* DELETING SLOTS*/
+.del-overlay { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 16px; background: rgba(15, 23, 42, .55); backdrop-filter: blur(3px); }
+.del-box { display: flex; flex-direction: column; align-items: center; gap: 10px; width: min(380px, 100%); padding: 24px; border-radius: 16px; border-top: 4px solid #f59e0b; background: #fff; color: #0f172a; text-align: center; box-shadow: 0 24px 60px rgba(0, 0, 0, .25); animation: del-in .18s ease-out; }
+.del-box[data-danger] { border-top-color: #dc2626; }
+.del-icon { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: #fef3c7; color: #b45309; }
+.del-box[data-danger] .del-icon { background: #fee2e2; color: #dc2626; }
+.del-box h3 { margin: 0; font-size: 18px; font-weight: 700; }
+.del-box p { margin: 0; font-size: 14px; line-height: 1.5; color: #475569; }
+.del-chip { padding: 3px 10px; border-radius: 99px; background: #f1f5f9; font-size: 12px; font-weight: 600; }
+.del-box .del-note { display: flex; gap: 8px; align-items: flex-start; width: 100%; padding: 10px 12px; border-radius: 8px; background: #fef2f2; color: #991b1b; font-size: 12.5px; text-align: left; }
+.del-note svg { flex-shrink: 0; margin-top: 2px; }
+.del-box .del-error { color: #dc2626; font-weight: 600; }
+.del-btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 10px; border: 1px solid transparent; border-radius: 10px; background: transparent; font-size: 14px; font-weight: 600; cursor: pointer; }
+.del-btn:hover { background: #f1f5f9; }
+.del-btn--outline { border-color: #fecaca; color: #b91c1c; }
+.del-btn--outline:hover { background: #fef2f2; }
+.del-btn--danger { background: #dc2626; color: #fff; }
+.del-btn--danger:hover { background: #b91c1c; }
+.del-btn:disabled { opacity: .6; cursor: not-allowed; }
+.wk-btn.wk-btn--danger { background: #dc2626; border-color: #dc2626; color: #fff; }
+.wk-btn.wk-btn--danger:hover { background: #b91c1c; border-color: #b91c1c; }
+@keyframes del-in { from { opacity: 0; transform: translateY(8px) scale(.97); } }
 
 /* ---------- 9. responsive (starter set: extend here) ---------- */
 @media (max-width: 1100px) { .wk { --col-min: 88px; } }

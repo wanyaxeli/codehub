@@ -51,7 +51,7 @@
   import { API} from '../../lib/api'
   import ClassPopover from './classPopover'
   import { STATUS_LABEL, topStatus, breakdown, CalendarLegend } from './calendarPalette'
-  import Slots from './bulkslots'// adjust the path to where you put Slots.jsx
+  import Slots from './bulkslots_monthview_'// adjust the path to where you put Slots.jsx
 
 // state
 
@@ -128,7 +128,7 @@
     }
   }
 
-  export default function MonthView({ events = [],slots=[], toggle, onOpenDetails, onBulkSlots, focusDate, onFocusChange,...handlers }) {
+  export default function MonthView({ events = [],slots=[], toggle, onSavedSlots,onOpenDetails, onBulkSlots, focusDate, onFocusChange,...handlers }) {
     const today = new Date() // real date, recalculated each render
     const start = focusDate ?? today
 
@@ -307,10 +307,7 @@ const agenda = [...sel.classes, ...sel.slots].sort((a, b) => new Date(a.start) -
         {showBulkSlots && (
   <Slots
     onClose={closeBulkSlots}
-    onSaved={(msg) => {
-      fetchCalendarSlots() // replace with whatever reloads your calendar data
-      // optionally show msg in a toast
-    }}
+    onSaved={(msg) => onSavedSlots?.(msg)}
   />
 )}  
         {active && <ClassPopover ev={active.ev} rect={active.rect} onClose={closePop} h={{ onOpenDetails, ...handlers }} />}

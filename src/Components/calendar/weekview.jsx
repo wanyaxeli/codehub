@@ -10,6 +10,7 @@ import { ArrowLeft, ArrowRight } from 'lucide-react'
 import { DateTime } from 'luxon'
 import { USER_TIME_ZONE, dateKey,isPlainSlot } from '@/utils/calendar_utils'
 import ClassPopover from './classPopover'
+import DeleteSlotPopup from './DeleteSlotsPopup'
 import { STATUS_LABEL, CalendarLegend } from './calendarPalette'
 
 const WEEK_START = 1 // 0 = Sunday, 1 = Monday
@@ -69,12 +70,13 @@ function layoutDay(blocks) {
 
 
 
-export default function WeekView({ events, slots = [], toggle, onCreateClass, focusDate, onFocusChange, onBulkSlots, ...handlers }) {
+export default function WeekView({ events, slots = [], toggle,onRefetchSlots, onCreateClass, focusDate, onFocusChange, onBulkSlots, ...handlers }) {
   const [weekStart, setWeekStart] = useState(() => startOfWeek(focusDate ?? new Date()))
   const [now, setNow] = useState(() => new Date())
   const [hover, setHover] = useState(null) // { day: 0-6, minutes }
   const [active, setActive] = useState(null) // { ev, rect }
   const [notice, setNotice] = useState('')
+  const [toDelete, setToDelete] = useState(null) //the slot the popup is about
   const scrollRef = useRef(null)
   const closePop = useCallback(() => setActive(null), [])
 
@@ -198,7 +200,7 @@ const goToday = () => {
   const isSlot = b.kind === 'slot' || b.isSlotClass
   const plain = b.kind === 'slot' && isPlainSlot(b) // open / expired: nobody booked it
   const size = plain ? 'plain' :  'md'
-  const Tag = plain ? 'div' : 'button'
+  const Tag = 'button'
   return (
     <Tag
       key={b.id}
@@ -211,7 +213,8 @@ const goToday = () => {
       data-request={(b.rescheduleRequest && b.status === 'upcoming') || undefined}
       style={pos}
       title={plain ? undefined : [b.title, b.subject, b.who].filter(Boolean).join(' · ')}
-      onClick={plain ? undefined : (e) => setActive({ ev: b, rect: e.currentTarget.getBoundingClientRect() })}
+      onClick={(e) => setActive({ ev: b, rect: e.currentTarget.getBoundingClientRect() })}
+      // onClick={!plain ? (e) => setActive({ ev: b, rect: e.currentTarget.getBoundingClientRect() }):b.raw.booked===false && b.raw.is_completed===false?(e) => { e.stopPropagation(); setToDelete(b) } :undefined}
     >
       <strong className="wk-card__title">{plain ? (b.title||`${b.subject} Slot`): b.title || `${b.subject} Slot`}</strong>
       {!plain && (b.subject || isSlot) && (
@@ -242,8 +245,16 @@ const goToday = () => {
         </div> */}
         <CalendarLegend/>
 
-        {active && <ClassPopover ev={active.ev} rect={active.rect} onClose={closePop} h={handlers} />}
+        {active && <ClassPopover
+         ev={active.ev} 
+         rect={active.rect}
+          onClose={closePop} 
+          h={{ ...handlers, onDelete: (ev) => setToDelete(ev.raw) }} // WHY: connects Delete to your popup/>}
+          />}
         {notice && <div className="wk-toast" role="status">{notice}</div>}
+        {toDelete && (
+  <DeleteSlotPopup slot={toDelete} onClose={() => setToDelete(null)} onDeleted={onRefetchSlots} />
+)}
       </section>
     </div>
   )
