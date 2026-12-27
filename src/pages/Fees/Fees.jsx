@@ -1,9 +1,10 @@
 import React,{useState,useEffect} from 'react'
 import axios from 'axios'
+import { API } from '@/lib/api'
 export default function Fees() {
     const [Fees,setFees]=useState([])
     function GetStudentFees(){
-    const url ='https://api.codingscholar.com/student_with_no_tokens/'
+    const url =`${API}/student_with_no_tokens/`
      axios.get(url)
      .then(res=>{
         console.log('www',res.data)

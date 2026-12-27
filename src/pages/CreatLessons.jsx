@@ -2,6 +2,7 @@ import React ,{useState,useEffect}from 'react'
 import { v4 as uuidv4 } from "uuid";
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
+import { API } from '@/lib/api'
 import DeletePopUp from '../Components/DeletePopUp';
 export default function CreatLessons() {
     const initialState={
@@ -32,7 +33,7 @@ export default function CreatLessons() {
      }
     }
     function getNotes(){
-        const url ='https://api.codingscholar.com/classNotes/'
+        const url =`${API}/classNotes/`
         axios.get(url)
         .then(res=>{
             console.log('res',res.data)
@@ -78,7 +79,7 @@ export default function CreatLessons() {
             //   setError('Please Fill in all the inputs')
             // }
         
-            const url = "https://api.codingscholar.com/classNotes/";
+            const url = `${API}/classNotes/`;
             for (let [key, value] of formData.entries()) {
                 console.log('form',`${key}:`, value);
               }

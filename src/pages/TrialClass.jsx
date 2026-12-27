@@ -3,6 +3,7 @@ import pic from "../assets/logoCodeHub.png"
 import { useLocation,useParams ,useNavigate} from 'react-router-dom'
 import axios from 'axios';
 import Peer from "simple-peer";
+import { API } from '@/lib/api'
 import RegisterStudentModal from '../Components/RegisterStudentModal';
 import SubmitProjectModal from '../Components/SubmitProjectModal';
 import CountdownTimer from '../Components/CountdownTimer';
@@ -69,7 +70,7 @@ export default function TrialClass() {
     const fetchIceServers = async () => {
         try {
         //   const response = await fetch("http://127.0.0.1:8000/get-ice-servers/");
-        const response = await fetch("https://api.codingscholar.com/get-ice-servers/");
+        const response = await fetch(`${API}/get-ice-servers/`);
           const data = await response.json();
           console.log("ICE Servers data:", data.ice_servers);
           return data.ice_servers || []
@@ -582,7 +583,7 @@ export default function TrialClass() {
    function getTrailClass(){
     if(bookingId){
         // const url=`http://127.0.0.1:8000/trialClass/${bookingId}`
-        const url=`https://api.codingscholar.com/trialClass/${bookingId}`
+        const url=`${API}/trialClass/${bookingId}`
     axios.get(url)
     .then(res=>{
         console.log('trial',res.data)

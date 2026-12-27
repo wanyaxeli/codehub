@@ -1,6 +1,7 @@
 import React,{useState,useEffect} from 'react'
 import { useLocation } from 'react-router-dom'
 import axios from 'axios'
+import { API } from '@/lib/api'
 import ScheduleClasses from './ScheduleClasses'
 export default function SpecialClasses() {
     const initialState= {grade:'',teacher:'',module:""}
@@ -29,7 +30,7 @@ export default function SpecialClasses() {
    const handleAddStudentToClass =()=>{
     if(studentId && classManagement.grade && classManagement.module && classManagement.teacher){
      const id = studentId
-     const url=`https://api.codingscholar.com/createStudentRoom/${id}`
+     const url=`${API}/createStudentRoom/${id}`
      const splitname = classManagement.teacher.trim().split(/\s+/);
      const first_name=splitname[0]
      const last_name=splitname[1]
@@ -50,7 +51,7 @@ export default function SpecialClasses() {
        // Convert local date & time to UTC
       // const localDateTime = new Date(`${values.date}T${values.time}`);
       // const utcDateTime = localDateTime.toISOString();
-      const url=`https://api.codingscholar.com/StudentLesson/${id}`
+      const url=`${API}/StudentLesson/${id}`
       // const data ={...classLesson,...{roomType:'maths'}}
       const data = {
         lesson_schedule: selectedTimes,

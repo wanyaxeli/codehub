@@ -1,9 +1,10 @@
 import React,{useState,useEffect} from 'react'
 import axios from 'axios'
+import { API } from '@/lib/api'
 export default function Leads() {
     const[data,setData]=useState([])
     function getLeads(){
-        const url = 'https://api.codingscholar.com/leads/';
+        const url = `${API}/leads/`;
         axios.get(url)
         .then(res=>{
             console.log(res.data)
@@ -26,7 +27,7 @@ export default function Leads() {
     const handleFollowedUp =(item)=>{
     console.log(item)
     const id=item.id
-    const url =`https://api.codingscholar.com/update_followed_up/${id}`
+    const url =`${API}/update_followed_up/${id}`
     axios.post(url)
     .then(res=>console.log(
         console.log(res.data)

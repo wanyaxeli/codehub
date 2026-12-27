@@ -4,6 +4,7 @@ import jsPDF from "jspdf";
 import { useLocation,useNavigate } from 'react-router-dom'
 import cert from '../../assets/certificate.jpeg'
 import axios from 'axios';
+import { API } from '@/lib/api'
 export default function StudentCertificate() {
   const [courseName, setCourseName] = useState('');
   const [previewUrl, setPreviewUrl] = useState(null);
@@ -112,7 +113,7 @@ export default function StudentCertificate() {
    if(certDetails && student){
     console.log(certDetails)
     const id = student.id
-    const url=`https://api.codingscholar.com/awardCert/${id}`
+    const url=`${API}/awardCert/${id}`
     axios.post(url,certDetails)
     .then(res=>{
         console.log('res.data',res.data)

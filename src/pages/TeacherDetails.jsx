@@ -1,6 +1,7 @@
 import React ,{useEffect,useState}from 'react'
 import { useLocation ,useNavigate} from 'react-router-dom'
 import axios from 'axios'
+import { API } from '@/lib/api'
 import VideoPlayer from '@/Components/videoPlayer/VideoPlayer'
 export default function TeacherDetails() {
     const location =useLocation()
@@ -34,7 +35,7 @@ export default function TeacherDetails() {
     const CreditClicks =()=>{
      if(credit && teacherID){
       const id = teacherID
-      const url =`https://api.codingscholar.com/creditTeacher/${id}`
+      const url =`${API}/creditTeacher/${id}`
       axios.post(url,{credit:credit})
       .then(res=>{
         const data = res.data
@@ -50,7 +51,7 @@ export default function TeacherDetails() {
     function getTeacherGroupClassVids(){
       if(teacherID){
        const id=teacherID
-       const url =`https://api.codingscholar.com/get_teacher_all_class_group_video/${id}`
+       const url =`${API}/get_teacher_all_class_group_video/${id}`
        const data={TeacherId:teacherID}
        axios.get(url)
        .then(res=>{
@@ -89,7 +90,7 @@ export default function TeacherDetails() {
     function getTeacherOneONOneVids(){
      if(teacherID){
       const id=teacherID
-      const url =`https://api.codingscholar.com/get_teacher_all_class_OneOnOne_video/${id}`
+      const url =`${API}/get_teacher_all_class_OneOnOne_video/${id}`
       const data={TeacherId:teacherID}
       axios.get(url)
       .then(res=>{
@@ -166,7 +167,7 @@ export default function TeacherDetails() {
     const DebitClicks=()=>{
         if(debit && teacherID){
           const id = teacherID
-          const url =`https://api.codingscholar.com/debitTeacher/${id}`
+          const url =`${API}/debitTeacher/${id}`
           axios.post(url,{debit:debit})
           .then(res=>{
          

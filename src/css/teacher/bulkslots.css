@@ -1,0 +1,599 @@
+/* ==========================================================================
+   Slots modal (CodingScholar)
+   Everything is scoped under .cs-slots-root so it can't clash with other
+   cs-* styles elsewhere in the app.
+   ========================================================================== */
+
+.cs-slots-root {
+  --cs-teal: #0b8aa6;
+  --cs-teal-dark: #086a82;
+  --cs-teal-soft: #e6f6fa;
+  --cs-ink: #0f2a3a;
+  --cs-muted: #5b7083;
+  --cs-line: #dbe5ec;
+  --cs-surface: #ffffff;
+  --cs-bg: #f3f7fa;
+  --cs-warn: #b45309;
+  --cs-warn-bg: #fff7ed;
+  --cs-danger: #b91c1c;
+  --cs-radius: 12px;
+
+  color: var(--cs-ink);
+}
+
+.cs-slots-root *,
+.cs-slots-root *::before,
+.cs-slots-root *::after {
+  box-sizing: border-box;
+}
+
+/* ---------------- Overlay + dialog ---------------- */
+.cs-slots-root .cs-slots-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(15, 42, 58, 0.55);
+  animation: cs-slots-fade 0.15s ease-out;
+}
+
+/* Opacity-only animation: a transform here would make the dialog the
+   containing block for position:fixed children. */
+.cs-slots-root .cs-slots-dialog {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 760px;
+  max-height: 90vh;
+  max-height: 90dvh;
+  background: var(--cs-surface);
+  border-radius: 16px;
+  box-shadow: 0 24px 60px rgba(8, 30, 45, 0.3);
+  overflow: hidden;
+}
+
+.cs-slots-root .cs-slots-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--cs-line);
+  background: var(--cs-surface);
+}
+.cs-slots-root .cs-slots-header-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.cs-slots-root .cs-slots-header h2 {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.cs-slots-root .cs-tz {
+  font-size: 0.8rem;
+  color: var(--cs-muted);
+}
+
+.cs-slots-root .cs-slots-close {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--cs-muted);
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+.cs-slots-root .cs-slots-close:hover {
+  background: var(--cs-bg);
+  color: var(--cs-ink);
+}
+
+/* Only the body scrolls; the header stays put */
+.cs-slots-root .cs-slots-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 20px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  background: var(--cs-surface);
+}
+
+/* ---------------- Cards (flat, inside the modal) ---------------- */
+.cs-slots-root .cs-card {
+  margin: 0 0 28px;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+}
+.cs-slots-root .cs-card:last-child {
+  margin-bottom: 0;
+}
+.cs-slots-root .cs-card + .cs-card {
+  padding-top: 24px;
+  border-top: 1px solid var(--cs-line);
+}
+
+.cs-slots-root .cs-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.cs-slots-root .cs-title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--cs-ink);
+}
+.cs-slots-root .cs-sub {
+  margin: 4px 0 0;
+  font-size: 0.95rem;
+  color: var(--cs-muted);
+}
+.cs-slots-root .cs-sub-spaced {
+  margin-bottom: 16px;
+}
+
+.cs-slots-root .cs-label {
+  margin: 20px 0 10px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--cs-ink);
+}
+
+/* ---------------- Chips ---------------- */
+.cs-slots-root .cs-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.cs-slots-root .cs-chip {
+  min-height: 40px;
+  padding: 8px 16px;
+  border: 1px solid var(--cs-line);
+  border-radius: 999px;
+  background: var(--cs-surface);
+  color: var(--cs-ink);
+  font: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+.cs-slots-root .cs-chip:hover {
+  border-color: var(--cs-teal);
+}
+.cs-slots-root .cs-chip.active {
+  background: var(--cs-teal);
+  border-color: var(--cs-teal);
+  color: #fff;
+}
+
+/* ---------------- Day cards ---------------- */
+.cs-slots-root .cs-daygrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.cs-slots-root .cs-daycard {
+  padding: 14px;
+  border: 1px solid var(--cs-line);
+  border-radius: var(--cs-radius);
+  background: var(--cs-bg);
+}
+.cs-slots-root .cs-dayname {
+  margin: 0 0 10px;
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+.cs-slots-root .cs-timechips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+  min-height: 4px;
+}
+.cs-slots-root .cs-timechip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 4px 4px 12px;
+  border-radius: 999px;
+  background: var(--cs-teal-soft);
+  color: var(--cs-teal-dark);
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+.cs-slots-root .cs-timechip button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.cs-slots-root .cs-timechip button:hover {
+  background: rgba(11, 138, 166, 0.18);
+}
+
+.cs-slots-root .cs-addtime {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+.cs-slots-root .cs-addtime input[type='time'] {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* ---------------- Inputs ---------------- */
+.cs-slots-root input[type='time'],
+.cs-slots-root input[type='date'],
+.cs-slots-root .cs-field {
+  min-height: 40px;
+  padding: 8px 10px;
+  border: 1px solid var(--cs-line);
+  border-radius: 8px;
+  background: var(--cs-surface);
+  color: var(--cs-ink);
+  font: inherit;
+  font-size: 0.95rem;
+}
+.cs-slots-root input[type='time']:focus,
+.cs-slots-root input[type='date']:focus,
+.cs-slots-root .cs-field:focus {
+  outline: 2px solid var(--cs-teal);
+  outline-offset: 1px;
+  border-color: var(--cs-teal);
+}
+.cs-slots-root .cs-date-inline {
+  width: auto;
+}
+
+/* ---------------- Buttons ---------------- */
+.cs-slots-root .cs-btn-primary,
+.cs-slots-root .cs-btn-outline {
+  min-height: 40px;
+  padding: 8px 18px;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s, border-color 0.15s, opacity 0.15s;
+}
+.cs-slots-root .cs-btn-primary {
+  border: 1px solid var(--cs-teal-dark);
+  background: var(--cs-teal-dark);
+  color: #fff;
+}
+.cs-slots-root .cs-btn-primary:hover:not(:disabled) {
+  background: var(--cs-teal);
+  border-color: var(--cs-teal);
+}
+.cs-slots-root .cs-btn-outline {
+  border: 1px solid var(--cs-line);
+  background: var(--cs-surface);
+  color: var(--cs-ink);
+}
+.cs-slots-root .cs-btn-outline:hover:not(:disabled) {
+  border-color: var(--cs-teal);
+  color: var(--cs-teal-dark);
+}
+.cs-slots-root .cs-btn-primary:disabled,
+.cs-slots-root .cs-btn-outline:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.cs-slots-root .cs-link {
+  min-height: 40px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: var(--cs-teal-dark);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* Keyboard focus */
+.cs-slots-root button:focus-visible {
+  outline: 2px solid var(--cs-teal);
+  outline-offset: 2px;
+}
+
+/* ---------------- Footer / hints / errors ---------------- */
+.cs-slots-root .cs-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 22px;
+}
+.cs-slots-root .cs-hint {
+  font-size: 0.85rem;
+  color: var(--cs-muted);
+}
+.cs-slots-root .cs-error {
+  margin: 14px 0 0;
+  font-size: 0.9rem;
+  color: var(--cs-danger);
+}
+.cs-slots-root .cs-empty {
+  padding: 24px;
+  border: 1px dashed var(--cs-line);
+  border-radius: var(--cs-radius);
+  text-align: center;
+}
+.cs-slots-root .cs-empty p {
+  margin: 0;
+}
+
+/* ---------------- Review list ---------------- */
+.cs-slots-root .cs-week {
+  margin-bottom: 18px;
+}
+.cs-slots-root .cs-weeklabel {
+  margin: 0 0 8px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--cs-muted);
+}
+.cs-slots-root .cs-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.cs-slots-root .cs-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--cs-line);
+  border-radius: 10px;
+  background: var(--cs-surface);
+}
+.cs-slots-root .cs-row.warn {
+  border-color: #fdba74;
+  background: var(--cs-warn-bg);
+}
+.cs-slots-root .cs-dow {
+  width: 38px;
+  flex: none;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--cs-teal-dark);
+}
+.cs-slots-root .cs-row .cs-date {
+  flex: 1 1 150px;
+  min-width: 0;
+}
+.cs-slots-root .cs-row .cs-time {
+  flex: 1 1 120px;
+  min-width: 0;
+}
+.cs-slots-root .cs-flag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1 1 100%;
+  font-size: 0.8rem;
+  color: var(--cs-warn);
+  order: 5;
+}
+.cs-slots-root .cs-icon-btn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  margin-left: auto;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--cs-muted);
+  cursor: pointer;
+}
+.cs-slots-root .cs-icon-btn:hover {
+  background: #fee2e2;
+  color: var(--cs-danger);
+}
+
+/* ---------------- Confirm popup ---------------- */
+.cs-slots-root .cs-confirm-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(15, 42, 58, 0.6);
+  animation: cs-slots-fade 0.15s ease-out;
+}
+.cs-slots-root .cs-confirm {
+  width: 100%;
+  max-width: 440px;
+  max-height: 90vh;
+  max-height: 90dvh;
+  overflow-y: auto;
+  padding: 22px;
+  border-radius: 16px;
+  background: var(--cs-surface);
+  box-shadow: 0 24px 60px rgba(8, 30, 45, 0.35);
+}
+.cs-slots-root .cs-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 16px 0 4px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--cs-bg);
+  font-size: 0.9rem;
+}
+.cs-slots-root .cs-summary > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+.cs-slots-root .cs-summary > div > span:first-child {
+  flex: none;
+  color: var(--cs-muted);
+}
+.cs-slots-root .cs-summary > div > span:last-child {
+  text-align: right;
+  font-weight: 500;
+}
+.cs-slots-root .cs-confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+@keyframes cs-slots-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* ==========================================================================
+   Mobile
+   ========================================================================== */
+
+/* Tablets and small laptops: single column of day cards */
+@media (max-width: 720px) {
+  .cs-slots-root .cs-daygrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Phones: bottom sheet */
+@media (max-width: 640px) {
+  .cs-slots-root .cs-slots-overlay {
+    padding: 0;
+    align-items: flex-end;
+  }
+  .cs-slots-root .cs-slots-dialog {
+    max-width: none;
+    max-height: 94vh;
+    max-height: 94dvh;
+    border-radius: 18px 18px 0 0;
+  }
+  .cs-slots-root .cs-slots-header {
+    padding: 14px 16px;
+  }
+  .cs-slots-root .cs-slots-body {
+    padding: 16px;
+    padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* 16px inputs stop iOS Safari from zooming in on focus */
+  .cs-slots-root input[type='time'],
+  .cs-slots-root input[type='date'],
+  .cs-slots-root .cs-field {
+    font-size: 16px;
+  }
+
+  /* Day and range chips scroll sideways instead of wrapping into many rows */
+  .cs-slots-root .cs-card-head {
+    flex-wrap: wrap;
+  }
+
+  /* Footers stack: hint on top, full-width actions below */
+  .cs-slots-root .cs-footer {
+    flex-direction: column-reverse;
+    align-items: stretch;
+    gap: 10px;
+  }
+  .cs-slots-root .cs-footer .cs-btn-primary {
+    width: 100%;
+  }
+  .cs-slots-root .cs-footer .cs-hint {
+    text-align: center;
+  }
+  .cs-slots-root .cs-footer .cs-link {
+    align-self: center;
+  }
+
+  /* Review rows: day + trash on the first line, date and time below */
+  .cs-slots-root .cs-row {
+    padding: 10px;
+  }
+  .cs-slots-root .cs-row .cs-date,
+  .cs-slots-root .cs-row .cs-time {
+    flex: 1 1 calc(50% - 4px);
+  }
+
+  /* Add time: stack the button under the picker */
+  .cs-slots-root .cs-addtime {
+    flex-wrap: wrap;
+  }
+  .cs-slots-root .cs-addtime input[type='time'] {
+    flex: 1 1 100%;
+  }
+  .cs-slots-root .cs-addtime .cs-btn-outline {
+    flex: 1 1 100%;
+  }
+
+  /* Confirm popup becomes a bottom sheet too */
+  .cs-slots-root .cs-confirm-overlay {
+    padding: 0;
+    align-items: flex-end;
+  }
+  .cs-slots-root .cs-confirm {
+    max-width: none;
+    border-radius: 18px 18px 0 0;
+    padding: 20px 16px calc(20px + env(safe-area-inset-bottom, 0px));
+  }
+  .cs-slots-root .cs-confirm-actions {
+    flex-direction: column-reverse;
+  }
+  .cs-slots-root .cs-confirm-actions button {
+    width: 100%;
+  }
+}
+
+/* Very small phones */
+@media (max-width: 380px) {
+  .cs-slots-root .cs-chip {
+    padding: 8px 12px;
+  }
+  .cs-slots-root .cs-row .cs-date,
+  .cs-slots-root .cs-row .cs-time {
+    flex: 1 1 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cs-slots-root .cs-slots-overlay,
+  .cs-slots-root .cs-confirm-overlay {
+    animation: none;
+  }
+}

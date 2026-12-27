@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
+import { API } from '@/lib/api'
 import {
   Select,
   SelectContent,
@@ -13,6 +14,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+
 import { Badge } from '@/components/ui/badge'
 import { Separator } from '@/components/ui/separator'
 import { Spinner } from '@/components/ui/spinner'
@@ -81,7 +83,7 @@ export function UploadEditSection({
   const [editorContent, setEditorContent] = useState<any>()
   const [draftaisuccess,setDraftAiSuccess]=useState(false)
   const { toasts, addToast, resolveToast, removeToast } = useToast()
-  const apiurl = process.env.NEXT_PUBLIC_API_URL || "https://api.codingscholar.com";
+  const apiurl = process.env.NEXT_PUBLIC_API_URL || "${API}";
   
 
 

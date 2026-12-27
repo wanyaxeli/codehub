@@ -38,6 +38,7 @@ export function AuthProvider({ children }) {
   const logout = async () => {
   try {
     // await axios.post(`${API}/api/token/logout/`)
+    localStorage.clear()
     await axios.post(`${API}/api/token/logout/`, null, { withCredentials: true })
   } catch { /* ignore */ }
   setCsrf(null)

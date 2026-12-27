@@ -13,6 +13,7 @@ import { Helmet } from 'react-helmet-async';
 import { Link } from 'react-router-dom';
 import { ChevronLeft } from 'lucide-react';
 import axios from 'axios';
+import { API } from '@/lib/api'
 export default function Register() {
     const [selectedValue, setSelectedValue] = useState('');
     const [error,setErrors]=useState('')
@@ -31,7 +32,7 @@ export default function Register() {
 
       const {value,setValue,email,setEmail,CountryCode,CountryName,setCountryName,setCountryCode,grade,setGrade,setName,name,course, setCourse}=useContext(context)
     //  const API_URL = import.meta.env.VITE_API_URL;
-    const API_URL='https://api.codingscholar.com'
+    const API_URL='${API}'
     console.log('VITE_API_URL...',API_URL)
     // const validateCode=async()=>{
     //     // validateCode()
@@ -200,7 +201,7 @@ export default function Register() {
     
         console.log('Register_data:', leaddata);
     
-        const url = 'https://api.codingscholar.com/leads/';
+        const url = '${API}/leads/';
     
         const res = await axios.post(url, leaddata);
     

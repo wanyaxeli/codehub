@@ -8,6 +8,7 @@ import Slider from 'react-slick'
 import PhoneInput from 'react-phone-input-2'
 import 'react-phone-input-2/lib/style.css'
 import axios from 'axios';
+import { API } from '@/lib/api'
 import { parsePhoneNumberFromString } from "libphonenumber-js";
 import countries from "i18n-iso-countries";
 // import "react-phone-number-input/style.css";
@@ -96,7 +97,7 @@ export default function SignUp() {
     console.log('number',phone_number)
     function login(data){
         // const url ='http://127.0.0.1:8000/registerTeacher/'
-        const url ='https://api.codingscholar.com/registerTeacher/'
+        const url =`${API}/registerTeacher/`
         axios.post(url,data,{
             headers:{
                 'Content-Type':'application/json'
@@ -158,7 +159,7 @@ export default function SignUp() {
         const verifyToken = async () => {
           if(token){
             try {
-                const response = await fetch("https://api.codingscholar.com/verify-teacher-token/", {
+                const response = await fetch(`${API}/verify-teacher-token/`, {
                   method: "POST",
                   headers: {
                     "Content-Type": "application/json",

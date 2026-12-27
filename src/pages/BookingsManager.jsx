@@ -1,5 +1,6 @@
 import React,{useEffect,useState} from 'react'
 import axios from 'axios'
+import { API } from '@/lib/api'
 export default function BookingsManager() {
   const initialState={
     teacher:'',
@@ -18,7 +19,7 @@ export default function BookingsManager() {
   }
   console.log('valu',values)
   const handleSubmit=()=>{
-    const url='https://api.codingscholar.com/TeacherAvailability/'
+    const url=`${API}/TeacherAvailability/`
     // const url='http://127.0.0.1:8000/TeacherAvailability/'
     const splitName=values.teacher.trim().split(/\s+/);
     const first_name=splitName[0]

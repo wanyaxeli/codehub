@@ -5,6 +5,7 @@ import Slider from 'react-slick'
 import PhoneInput from 'react-phone-input-2'
 import 'react-phone-input-2/lib/style.css'
 import axios from 'axios';
+import { API } from '@/lib/api'
 import { parsePhoneNumberFromString } from "libphonenumber-js";
 import countries from "i18n-iso-countries";
 import en from "i18n-iso-countries/langs/en.json";
@@ -69,7 +70,7 @@ export default function RegisterStudentModal({trailClass,openStudentRegistration
       const fulldata={first_name:first_name,email:studentValues.email,last_name:last_name,grade:parseInt(splitGrade[1]),
       country:studentValues.country,phone_number:studentValues.phone_number,password:studentValues.password,
       confirm_password:studentValues.confirm_password}
-      const url ='https://api.codingscholar.com/student/'
+      const url ='${API}/student/'
       axios.post(url,fulldata,{
           headers:{
               'Content-Type':'application/json'

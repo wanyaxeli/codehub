@@ -22,7 +22,9 @@ import badge19 from '../assets/badge19.png'
 import badge20 from '../assets/badge20.png'
 import badge21 from '../assets/bagde21.png'
 import ShowBadge from './ShowBadge';
+import { API } from '@/lib/api'
 import axios from 'axios';
+
 export default function Barge({setOpenBadge,ws,StudentId,newStudent,student}) {
      const [badge,setBadge]=useState(false)
      const [NewStudentId,setNewStudentId]=useState()
@@ -56,7 +58,7 @@ export default function Barge({setOpenBadge,ws,StudentId,newStudent,student}) {
         function SaveStudentBarge(badge_name){
           const data={badge_name:badge_name}
           const id=NewStudentId 
-          const url = `https://api.codingscholar.com/createbadge/${id}`
+          const url = `${API}/createbadge/${id}`
           axios.post(url,data)
           .then(res=>{
             console.log(res.data)

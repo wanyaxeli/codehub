@@ -1,5 +1,6 @@
 import axios from 'axios'
 import React,{useState,useEffect} from 'react'
+import { API } from '@/lib/api'
 
 export default function QuestionSetter() {
   const [options,setOptions]=useState([])
@@ -43,7 +44,7 @@ export default function QuestionSetter() {
   //   setLesson(e)
   //  }
    function getNotes(){
-    const url ='https://api.codingscholar.com/classNotes/'
+    const url =`${API}/classNotes/`
     axios.get(url)
     .then(res=>{
         console.log('res notes',res.data)
@@ -54,7 +55,7 @@ export default function QuestionSetter() {
 }
   const handleSubmitQuiz = () => {
     if (questions.length === 5) {
-      const url = 'https://api.codingscholar.com/questionSetter/';
+      const url = `${API}/questionSetter/`;
   
       // create an array of promises
       const promises = questions.map((question) => {

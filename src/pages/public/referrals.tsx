@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Image } from '@/components/ui/image';
 import { useNavigate, useParams } from 'react-router-dom';
 import pic from '@/assets/codingscholarlogo00v2.png'
+import { API } from '@/lib/api'
 import PhoneInput from "react-phone-number-input";
 import "react-phone-number-input/style.css";
 import { useEffect, useState } from 'react';
@@ -338,7 +339,7 @@ function RegisterModal({ isOpen, onClose, referrerName, referralCode, defaultCou
 
     console.log('leaddata...',leadData)
 
-    const url = 'https://api.codingscholar.com/leads/';
+    const url = `${API}/leads/`;
         
     try {
     const res = await axios.post(url, leadData);
@@ -696,13 +697,13 @@ export default function ReferralPage() {
      const[referrerName,setReferrerName]=useState("")
     
     const [referralCode,setReferralCode]=useState<string|undefined>()
-    const API_URL='https://api.codingscholar.com'
+    
     // const API_URL = import.meta.env.VITE_API_URL;
     const [isValid, setIsValid] = useState(false);
 const [isChecking, setIsChecking] = useState(true);
 
 useEffect(() => {
-  fetch(`${API_URL}/validate_referrals/?code=${id}`)
+  fetch(`${API}/validate_referrals/?code=${id}`)
     .then((res) => res.json())
     .then(({ valid ,referrer}) => {
       if (valid) {
