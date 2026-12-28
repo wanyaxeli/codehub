@@ -73,7 +73,7 @@ const LiveClasses=lazy(()=>import("../pages/admin/liveClasses.js"))
 
 //  Student dashboard
 const StudentDashboard = lazy(() => import("../pages/students/StudentDashboard.jsx"));
-const StudentDetails = lazy(() => import("../pages/students/StudentDetails.jsx"));
+const StudentDetails = lazy(() => import("../pages/students/studentDetails_originalcopy.jsx"));
 const MyLessons = lazy(() => import("../pages/students/MyLessons.jsx"));
 const MyProjects = lazy(() => import("../pages/MyProjects.jsx"));
 const MyQuizzes = lazy(() => import("../pages/students/MyQuizzes.jsx"));
