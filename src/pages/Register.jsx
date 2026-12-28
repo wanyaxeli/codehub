@@ -32,7 +32,7 @@ export default function Register() {
 
       const {value,setValue,email,setEmail,CountryCode,CountryName,setCountryName,setCountryCode,grade,setGrade,setName,name,course, setCourse}=useContext(context)
     //  const API_URL = import.meta.env.VITE_API_URL;
-    const API_URL='${API}'
+    const API_URL=API
     console.log('VITE_API_URL...',API_URL)
     // const validateCode=async()=>{
     //     // validateCode()
@@ -201,7 +201,7 @@ export default function Register() {
     
         console.log('Register_data:', leaddata);
     
-        const url = '${API}/leads/';
+        const url = `${API}/leads/`;
     
         const res = await axios.post(url, leaddata);
     
