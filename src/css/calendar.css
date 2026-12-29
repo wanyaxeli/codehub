@@ -252,7 +252,7 @@
 
 /* ---------- 8. create-slot modal (wm-) ---------- */
 .wm-overlay { position: fixed; inset: 0; z-index: 70; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(20, 32, 44, .45); backdrop-filter: blur(3px); }
-.wm { width: 520px; max-width: 100%; max-height: calc(100vh - 32px); display: flex; flex-direction: column; overflow: hidden; background: #fff; border-radius: 16px; box-shadow: 0 24px 60px rgba(20, 32, 44, .3); color: #1c2b3a; }
+.wm {  box-sizing: border-box; width: min(720px, calc(100vw - 30px)); max-width: none; max-height: calc(100vh - 32px); display: flex; flex-direction: column; overflow: hidden; background: #fff; border-radius: 16px; box-shadow: 0 24px 60px rgba(20, 32, 44, .3); color: #1c2b3a; }
 .wm-head { display: flex; justify-content: space-between; align-items: flex-start; padding: 20px 24px 16px; border-bottom: 1px solid #eef2f6; }
 .wm-head h2 { margin: 0; font-size: 18px; }
 .wm-head p { margin: 4px 0 0; color: #5f7896; font-size: 13px; }
@@ -301,26 +301,88 @@
 /* ===== CreateSlotModal: paste at the END of calendar-week.css ===== */
 .wm-row2 { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 8px; }
 
-.wm-daycard { margin-top: 12px; padding: 10px; border: 1px solid rgba(127, 127, 127, .3); border-radius: 10px; }
+.wm-daycard { margin-top: 12px; background:#f6fafc; padding: 10px; border: 1px solid rgba(127, 127, 127, .3); border-radius: 10px; }
 .wm-chips, .wm-add, .wm-listhead { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .wm-add { margin-top: 8px; }
 .wm-listhead { justify-content: space-between; }
 .wm-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 6px 4px 10px; border: 1px solid rgba(127, 127, 127, .4); border-radius: 999px; font-variant-numeric: tabular-nums; }
 .wm-chip button { border: 0; background: none; color: inherit; cursor: pointer; font-size: 16px; }
 
-.wm-presets button.is-on { border-color: currentColor; font-weight: 600; }
+.wm-presets button.is-on { border-color: currentColor; font-weight: 600;margin-bottom: 8px; }
 
-.wm-weeklabel { margin: 12px 0 4px; font-size: 13px; font-weight: 600; }
-.wm-slot { display: grid; grid-template-columns: 36px minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr) auto auto; gap: 6px; align-items: center; padding: 6px 0; border-bottom: 1px solid rgba(127, 127, 127, .2); }
+.wm-weeklabel { margin: 12px 0 4px; font-size: 13px; font-weight: 600; padding-left: 0.5rem;}
+/* slot row: date + actions on line 1, time + subject on line 2 */
+.wm-slot {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-bottom: 1px solid rgba(127, 127, 127, .2);
+}
+.wm-slot .wm-dow { flex: 0 0 36px; }
+.wm-slot input,
+.wm-slot select {
+  box-sizing: border-box;
+  height: 38px;
+  min-width: 0;
+  padding: 0 10px;
+  border: 1px solid #d0d5dd;
+  border-radius: 8px;
+  font: inherit;
+  background-color: #fff;
+  color: #1d2939;
+  color-scheme: light;
+}
+
+
+.wm-slot input[type="date"] { flex: 1 1 170px; }
+.wm-slot input[type="time"] { flex: 1 1 135px; }
+.wm-slot select { flex: 1 1 125px; }
+.wm-slot button { flex: 0 0 auto; }
+.wm-slot .wm-flag { flex: 1 0 100%; padding-left: 46px; }
+.wm-slot[data-gone] input,
+.wm-slot[data-gone] select,
+.wm-slot[data-gone] .wm-dow { opacity: .45; }
+
+.wm-options {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 16px 32px;
+  margin-top: 16px;
+}
+
+.wm-options .wm-label {
+  display: block;
+  margin-bottom: 6px;
+}
+
+.wm-options .wm-pills {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+}
+
+/* black square in the date field */
+.wm-slot input::-webkit-calendar-picker-indicator { background-color: transparent; filter: none; }
+
+@media (max-width: 560px) {
+  .wm-slot input[type="date"] { flex-basis: calc(100% - 46px); }}
+
+/* .wm-slot { display: grid; grid-template-columns: 36px minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr) auto auto; gap: 6px; align-items: center; padding: 6px 0; border-bottom: 1px solid rgba(127, 127, 127, .2); }
 .wm-slot input, .wm-slot select { min-width: 0; width: 100%; }
 .wm-slot .wm-flag { grid-column: 2 / -1; }
-.wm-slot[data-gone] input, .wm-slot[data-gone] select, .wm-slot[data-gone] .wm-dow { opacity: .45; }
+.wm-slot[data-gone] input, .wm-slot[data-gone] select, .wm-slot[data-gone] .wm-dow { opacity: .45; } */
 .wm-mini { border: 1px solid rgba(127, 127, 127, .4); background: none; color: inherit; border-radius: 6px; padding: 4px 8px; cursor: pointer; }
 
 @media (max-width: 520px) {
   .wm-slot { grid-template-columns: 36px minmax(0, 1fr) minmax(0, 1fr); }
   .wm-slot .wm-flag { grid-column: 1 / -1; }
 }
+
+.wm-mini { display: inline-flex; align-items: center; justify-content: center; min-width: 32px; min-height: 30px; }
 
 /* DELETING SLOTS*/
 .del-overlay { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 16px; background: rgba(15, 23, 42, .55); backdrop-filter: blur(3px); }
@@ -367,6 +429,20 @@
   .wm-tz { grid-column: 1 / -1; width: fit-content; }
 }
 @media (prefers-reduced-motion: reduce) { .calendar-page *, .wm * { transition-duration: .01ms !important; } }
+
+
+input[type="date"]::-webkit-calendar-picker-indicator {
+  appearance: auto;
+  -webkit-appearance: auto;
+  background: revert;
+  -webkit-mask: none;
+  mask: none;
+  filter: none;
+  width: 1rem;
+  height: 1rem;
+  opacity: 0.6;
+  cursor: pointer;
+}
 
 /* ---------- 10. legacy (kept for reference, currently unused) ----------
 .event-dots { position: absolute; left: 0; right: 0; bottom: 10px; display: flex; justify-content: center; gap: 4px; }

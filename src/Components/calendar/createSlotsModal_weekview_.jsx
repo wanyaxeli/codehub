@@ -215,6 +215,12 @@ export default function CreateSlotModal({ start, events = [], slots = [], onClos
     weeks.at(-1).rows.push(r)
   })
 
+  const TrashIcon = () => (
+  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+    strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M4 7h16M10 11v6M14 11v6M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12M9 7V4h6v3" />
+  </svg>
+)
   /* ---------- preview actions ---------- */
   const updateRow = (key, field, value) => setEdits((p) => ({ ...p, [key]: { ...p[key], [field]: value } }))
   const toggleRemoved = (key) => setRemoved((p) => {
@@ -267,23 +273,32 @@ export default function CreateSlotModal({ start, events = [], slots = [], onClos
           <button className="wm-x" aria-label="Close" onClick={requestClose} disabled={saving}>&times;</button>
         </header>
 
-        <div className="wm-body">
-          <section>
-            <div className="wm-row2">
-              <div><label className="wm-label" htmlFor="wm-date">{repeat ? 'Starts on' : 'Date'}</label><input id="wm-date" type="date" value={date} onChange={(e) => changeDate(e.target.value)} /></div>
-              <span className="wm-tz" title="Your time zone">{tz}</span>
-            </div>
-            <div className="wm-pills" role="group" aria-label="Duration">
-              {DURATIONS.map((m) => (
-                <button key={m} type="button" className={`wm-pill ${duration === m ? 'is-on' : ''}`} aria-pressed={duration === m} onClick={() => setDuration(m)}>{m} min</button>
-              ))}
-            </div>
-            <div className="wm-pills" role="group" aria-label="Subject">
-              {SUBJECTS.map((s) => (
-                <button key={s.value} type="button" className={`wm-pill ${subject === s.value ? 'is-on' : ''}`} aria-pressed={subject === s.value} onClick={() => setSubject(s.value)}>{s.label}</button>
-              ))}
-            </div>
-          </section>
+          <div className="wm-body">
+            <section>
+              <div className="wm-row2">
+                <div><label className="wm-label" htmlFor="wm-date">{repeat ? 'Starts on' : 'Date'}</label><input id="wm-date" type="date" value={date} onChange={(e) => changeDate(e.target.value)} /></div>
+                <span className="wm-tz" title="Your time zone">{tz}</span>
+              </div>
+
+              <div className="wm-options">
+  <div>
+    <span className="wm-label">Duration</span>
+    <div className="wm-pills" role="group" aria-label="Duration">
+      {DURATIONS.map((m) => (
+        <button key={m} type="button" className={`wm-pill ${duration === m ? 'is-on' : ''}`} aria-pressed={duration === m} onClick={() => setDuration(m)}>{m} min</button>
+      ))}
+    </div>
+  </div>
+  <div>
+    <span className="wm-label">Subject</span>
+    <div className="wm-pills" role="group" aria-label="Subject">
+      {SUBJECTS.map((s) => (
+        <button key={s.value} type="button" className={`wm-pill ${subject === s.value ? 'is-on' : ''}`} aria-pressed={subject === s.value} onClick={() => setSubject(s.value)}>{s.label}</button>
+      ))}
+    </div>
+  </div>
+</div>
+            </section>
 
           <section>
             <div className="wm-switchrow">
@@ -306,7 +321,7 @@ export default function CreateSlotModal({ start, events = [], slots = [], onClos
 
             {activeDays.map((w) => (
               <div key={w.i} className="wm-daycard">
-                <span className="wm-label">{repeat ? `Every ${w.l}` : 'Times'}</span>
+                <span className="wm-label">{repeat ? `Every ${w.l}` : 'Time Slots'}</span>
                 <div className="wm-chips">
                   {(pattern[w.i] || []).map((t) => (
                     <span key={t} className="wm-chip">
@@ -323,15 +338,15 @@ export default function CreateSlotModal({ start, events = [], slots = [], onClos
             ))}
 
             {repeat && (
-              <div>
+              <div className="!mt-3">
                 <span className="wm-label">How far ahead</span>
-                <div className="wm-presets">
+                <div className="wm-presets ">
                   {[...RANGES, { id: 'custom', label: 'Custom end date' }].map((r) => (
                     <button key={r.id} type="button" className={rangeId === r.id ? 'is-on' : ''} aria-pressed={rangeId === r.id} onClick={() => setRangeId(r.id)}>{r.label}</button>
                   ))}
                 </div>
                 {rangeId === 'custom' && (
-                  <input type="date" aria-label="End date" value={customEnd} min={date} max={maxEnd} onChange={(e) => setCustomEnd(e.target.value)} />
+                  <input className="input p-3!" type="date" aria-label="End date" value={customEnd} min={date} max={maxEnd} onChange={(e) => setCustomEnd(e.target.value)} />
                 )}
               </div>
             )}
@@ -357,8 +372,16 @@ export default function CreateSlotModal({ start, events = [], slots = [], onClos
                       <select aria-label="Slot subject" value={r.subject} disabled={r.gone} onChange={(e) => updateRow(r.key, 'subject', e.target.value)}>
                         {SUBJECTS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
                       </select>
-                      <button type="button" className="wm-mini" aria-label="Add another time on this day" title="Add another time on this day" onClick={() => addExtra({ date: r.date, subject: edits[r.key]?.subject })}>+</button>
-                      <button type="button" className="wm-mini" onClick={() => toggleRemoved(r.key)}>{r.gone ? 'Restore' : 'Remove'}</button>
+                   {/* //   <button type="button" className="wm-mini" aria-label="Add another time on this day" title="Add another time on this day" onClick={() => addExtra({ date: r.date, subject: edits[r.key]?.subject })}>+</button> */}
+                      <button
+  type="button"
+  className="wm-mini"
+  aria-label={r.gone ? 'Restore slot' : 'Delete slot'}
+  title={r.gone ? 'Restore slot' : 'Delete slot'}
+  onClick={() => toggleRemoved(r.key)}
+>
+  {r.gone ? 'Restore' : <TrashIcon />}
+</button>
                       {r.flag && <em className="wm-flag">{r.flag}</em>}
                     </div>
                   ))}
