@@ -1,17 +1,17 @@
 /**
  * CreateSlotModal.jsx - opens when the teacher clicks a free spot on the week grid.
- * Builds one slot or a repeating set, previews every slot it will create (with
- * conflict flags), then POSTs them in one request, same endpoint and payload shape
- * as the bulk Slots page: { slots: [{ date, time, utcDateTime }] }.
+ * Builds slots from days + times (same pattern idea as the month view), lets every
+ * previewed slot be edited / removed / restored, then POSTs them in one request:
+ * { slots: [{ date, time, utcDateTime, subject, duration }] }
  *
  * props
  *   start    Date   clicked time (already snapped to 5 min)
  *   events   []     calendar events (for overlap checks)
- *   slots    []     existing slot blocks (for "already exists" / booked overlap checks)
+ *   slots    []     existing slot blocks (for "already exists" / overlap checks)
  *   onClose  ()     close without saving
  *   onSaved  (msg)  called after a successful save
  */
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import axios from 'axios'
 import { API } from '@/lib/api'
 import { USER_TIME_ZONE, dateKey } from '@/utils/calendar_utils'
@@ -20,12 +20,19 @@ import { DateTime } from 'luxon'
 const DURATIONS = [45, 60]
 const SUBJECTS = [{ value: 'math', label: 'Math' }, { value: 'coding', label: 'Coding' }]
 const MAX_DAYS = 90 // same cap as the bulk Slots page
+const MAX_SLOTS = 200
 const SEND_DURATION = true // set false if the bulk endpoint rejects an unknown "duration" field
 const WEEKDAYS = [
-  { i: 1, s: 'M', l: 'Mon' }, { i: 2, s: 'T', l: 'Tue' }, { i: 3, s: 'W', l: 'Wed' }, { i: 4, s: 'T', l: 'Thu' },
-  { i: 5, s: 'F', l: 'Fri' }, { i: 6, s: 'S', l: 'Sat' }, { i: 0, s: 'S', l: 'Sun' },
+  { i: 1, s: 'M', l: 'Monday' }, { i: 2, s: 'T', l: 'Tuesday' }, { i: 3, s: 'W', l: 'Wednesday' }, { i: 4, s: 'T', l: 'Thursday' },
+  { i: 5, s: 'F', l: 'Friday' }, { i: 6, s: 'S', l: 'Saturday' }, { i: 0, s: 'S', l: 'Sunday' },
 ]
-const PRESETS = [{ label: '4 weeks', days: 28 }, { label: '8 weeks', days: 56 }, { label: '12 weeks', days: 84 }]
+// const PRESETS = [{ label: '4 weeks', days: 28 }, { label: '8 weeks', days: 56 }, { label: '12 weeks', days: 84 }]
+const RANGES = [
+  { id: '7', label: '1 week', days: 7 },
+  { id: '14', label: '2 weeks', days: 14 },
+  { id: '30', label: '30 days', days: 30 },
+  { id: '60', label: '2 months', days: 60 },
+]
 
 const pad = (n) => String(n).padStart(2, '0')
 const hhmm = (d) => `${pad(d.getHours())}:${pad(d.getMinutes())}`
@@ -36,42 +43,107 @@ const parse = (date, time = '00:00') => {
   const [h, mi] = time.split(':').map(Number)
   return new Date(y, m - 1, d, h, mi)
 }
+// one hour after a "HH:mm" string, capped at 23:00
+const nextHour = (t) => {
+  const [h, m] = t.split(':').map(Number)
+  return h >= 23 ? '23:00' : `${pad(h + 1)}:${pad(m)}`
+}
+const endOf = (time, mins) => hhmm(new Date(+parse('2000-01-01', time) + mins * 60000))
+const shortDate = (d) => d.toLocaleDateString('en-US', { day: 'numeric', month: 'short' })
 
 export default function CreateSlotModal({ start, events = [], slots = [], onClose, onSaved }) {
-  const [subject, setSubject] = useState('coding')
+  const [subject, setSubject] = useState('coding') // default for every row not changed by hand
   const [date, setDate] = useState(dateKey(start))
-  const [time, setTime] = useState(hhmm(start))
+  // const [time, setTime] = useState(hhmm(start))
+  const [pattern, setPattern] = useState(() => ({ [start.getDay()]: [hhmm(start)] })) // { weekday: ['HH:mm'] }
+  const [drafts, setDrafts] = useState({})
   const [duration, setDuration] = useState(45)
   const [repeat, setRepeat] = useState(false)
-  const [mode, setMode] = useState('weekly') // 'weekly' = same weekday, 'custom' = pick weekdays
-  const [days, setDays] = useState([start.getDay()])
-  const [endDate, setEndDate] = useState(dateKey(addDays(start, 28)))
+  // const [mode, setMode] = useState('weekly')
+  // const [days, setDays] = useState([start.getDay()])
+  const [rangeId, setRangeId] = useState('30')
+  const [customEnd, setCustomEnd] = useState(dateKey(addDays(start, 20)))
+  // manual changes to the preview. Keys are "date T time" of the generated slot, so they survive builder changes
   const [removed, setRemoved] = useState(() => new Set())
+  const [edits, setEdits] = useState({}) // { key: { date?, time?, subject? } }
+  const [extras, setExtras] = useState([]) // one-off slots: [{ key, date, time, subject? }]
+  const extraId = useRef(0)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
+  const dirty = removed.size > 0 || extras.length > 0 || Object.keys(edits).length > 0
+
+  const requestClose = () => {
+    if (saving) return
+    if (dirty && !window.confirm('Discard your changes to these slots?')) return
+    onClose()
+  }
+
   useEffect(() => {
-    const onKey = (e) => e.key === 'Escape' && !saving && onClose()
+    const onKey = (e) => e.key === 'Escape' && requestClose()
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
-  }, [onClose, saving])
+  }, [onClose, saving, dirty])
 
-  const first = parse(date, time)
+  // lock page scroll behind the modal
+  useEffect(() => {
+    const prev = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => { document.body.style.overflow = prev }
+  }, [])
+
+  const first = parse(date)
   const firstValid = !isNaN(first)
-  const activeDays = mode === 'weekly' ? [first.getDay()] : days
+  const dow = firstValid ? first.getDay() : start.getDay()
+  const range = RANGES.find((r) => r.id === rangeId)
+  // inclusive end: "1 week" from a Monday stops on Sunday
+  const endDate = !repeat ? date : range && firstValid ? dateKey(addDays(first, range.days - 1)) : customEnd
   const maxEnd = dateKey(addDays(new Date(), MAX_DAYS))
+  const activeDays = repeat ? WEEKDAYS.filter((w) => pattern[w.i]) : WEEKDAYS.filter((w) => w.i === dow)
 
-  const formError = useMemo(() => {
-    if (!firstValid) return 'Pick a date and start time.'
+  const formError = (() => {
+    if (!firstValid) return 'Pick a date.'
+    if (!activeDays.some((w) => pattern[w.i]?.length)) return 'Add at least one time.'
     if (!repeat) return ''
     if (!endDate) return 'Pick an end date.'
-    if (parse(endDate, '23:59') < first) return 'The end date must be after the start date.'
+    if (endDate < date) return 'The end date must be after the start date.'
     if (endDate > maxEnd) return `Pick an end date within ${MAX_DAYS} days.`
-    if (activeDays.length === 0) return 'Pick at least one day.'
     return ''
-  }, [firstValid, repeat, endDate, first, maxEnd, activeDays.length])
+  })()
 
-  // every date/time this form would create
+  /* ---------- builder ---------- */
+  const changeDate = (value) => {
+    const d = parse(value)
+    if (!isNaN(d)) {
+      // single day: times follow the date. repeat: make sure the start weekday is selected
+      setPattern((p) => {
+        const times = p[dow] || [hhmm(start)]
+        if (!repeat) return { [d.getDay()]: times }
+        return p[d.getDay()] ? p : { ...p, [d.getDay()]: times }
+      })
+    }
+    setDate(value)
+  }
+  const toggleRepeat = () => {
+    setPattern((p) => (p[dow]?.length ? p : { ...p, [dow]: [hhmm(start)] }))
+    setRepeat((r) => !r)
+  }
+  const toggleDay = (i) => setPattern((p) => {
+    const next = { ...p }
+    if (next[i]) delete next[i]
+    else next[i] = [...(p[dow] || [hhmm(start)])]
+    return next
+  })
+  const draftFor = (i) => drafts[i] ?? nextHour(pattern[i]?.at(-1) || hhmm(start))
+  const addTime = (i) => {
+    const t = draftFor(i)
+    if (!t) return
+    setPattern((p) => ({ ...p, [i]: [...new Set([...(p[i] || []), t])].sort() }))
+    setDrafts(({ [i]: _, ...rest }) => rest)
+  }
+  const removeTime = (i, t) => setPattern((p) => ({ ...p, [i]: p[i].filter((x) => x !== t) }))
+
+  /* ---------- generate (replaces single-time "occurrences") ----------
   const occurrences = useMemo(() => {
     if (!firstValid) return []
     if (!repeat) return [first]
@@ -84,47 +156,95 @@ export default function CreateSlotModal({ start, events = [], slots = [], onClos
       cur.setDate(cur.getDate() + 1)
     }
     return out
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [date, time, repeat, mode, days, endDate, formError])
+  ------------------------------------------------------------------ */
+  const { generated, capped } = useMemo(() => {
+    const out = []
+    if (formError) return { generated: out, capped: false }
+    const last = parse(endDate)
+    for (let cur = parse(date); cur <= last; cur = addDays(cur, 1)) {
+      for (const time of pattern[cur.getDay()] || []) {
+        if (out.length === MAX_SLOTS) return { generated: out, capped: true }
+        const day = dateKey(cur)
+        out.push({ key: `${day}T${time}`, date: day, time })
+      }
+    }
+    return { generated: out, capped: false }
+  }, [date, endDate, pattern, formError])
 
-  // flag each occurrence: past | already exists | overlaps a class | overlaps a booked slot
+  // apply manual edits, sort, then flag each row
   const rows = useMemo(() => {
     const now = Date.now()
     const existing = new Set(slots.map((s) => +new Date(s.start)))
-    return occurrences.map((d) => {
-      const s = +d
-      const e = s + duration * 60000
-      let flag = ''
-      if (s <= now) flag = 'In the past'
-      else if (existing.has(s)) flag = 'Slot already exists'
-      else {
-        const hit = events.find((ev) => s < +new Date(ev.end) && e > +new Date(ev.start))
-        if (hit) flag = `Overlaps ${hit.title}`
-        else if (slots.some((sl) => sl.status === 'booked' && s < +new Date(sl.end) && e > +new Date(sl.start))) flag = 'Overlaps a booked slot'
-      }
-      return { id: s, d, flag }
-    })
-  }, [occurrences, duration, events, slots])
+    const accepted = []
+    return [...generated, ...extras]
+      .map((r) => {
+        const row = { ...r, ...edits[r.key] }
+        row.subject = row.subject || subject
+        return { ...row, d: parse(row.date, row.time) }
+      })
+      .sort((a, b) => (+a.d || Infinity) - (+b.d || Infinity))
+      .map((row) => {
+        const s = +row.d
+        const e = s + duration * 60000
+        const hits = (x) => s < +new Date(x.end) && e > +new Date(x.start)
+        const gone = removed.has(row.key)
+        let flag = ''
+        if (isNaN(s)) flag = 'Add a date and time'
+        else if (gone) flag = 'Removed'
+        else if (s <= now) flag = 'In the past'
+        else if (row.date > maxEnd) flag = `More than ${MAX_DAYS} days ahead`
+        else if (existing.has(s)) flag = 'Slot already exists'
+        else if (events.some(hits)) flag = `Overlaps ${events.find(hits).title}`
+        else if (slots.some(hits)) flag = 'Overlaps an existing slot'
+        else if (accepted.some(hits)) flag = 'Overlaps another new slot'
+        if (!flag) accepted.push({ start: s, end: e })
+        return { ...row, flag, gone }
+      })
+  }, [generated, extras, edits, removed, subject, duration, events, slots, maxEnd])
 
-  const okRows = rows.filter((r) => !r.flag && !removed.has(r.id))
+  const okRows = rows.filter((r) => !r.flag)
   const skipped = rows.length - okRows.length
-  const endLabel = firstValid ? hhmm(new Date(+first + duration * 60000)) : '--:--'
 
-  const toggleDay = (i) => setDays((p) => (p.includes(i) ? p.filter((x) => x !== i) : [...p, i]))
-  const removeRow = (id) => setRemoved((p) => new Set(p).add(id))
+  // rows grouped by week (Monday start), like the month view
+  const weeks = []
+  rows.forEach((r) => {
+    const monday = isNaN(r.d) ? null : addDays(r.d, -((r.d.getDay() + 6) % 7))
+    const label = monday ? `Week of ${shortDate(monday)}` : 'Needs a date'
+    if (weeks.at(-1)?.label !== label) weeks.push({ label, rows: [] })
+    weeks.at(-1).rows.push(r)
+  })
+
+  /* ---------- preview actions ---------- */
+  const updateRow = (key, field, value) => setEdits((p) => ({ ...p, [key]: { ...p[key], [field]: value } }))
+  const toggleRemoved = (key) => setRemoved((p) => {
+    const next = new Set(p)
+    if (!next.delete(key)) next.add(key)
+    return next
+  })
+  const addExtra = (from) => {
+    const day = from?.date || date
+    const lastTime = rows.filter((r) => r.date === day && r.time).at(-1)?.time
+    setExtras((p) => [...p, {
+      key: `extra-${extraId.current++}`,
+      date: day,
+      time: lastTime ? nextHour(lastTime) : hhmm(start),
+      subject: from?.subject, // undefined = follow the default subject
+    }])
+  }
 
   const handleSave = () => {
     setSaving(true)
     setError('')
-    const payload = okRows.map(({ d }) => ({
+    const payload = okRows.map(({ d, subject }) => ({
       date: dateKey(d),
       time: hhmm(d),
       utcDateTime: d.toISOString(),
-      subject,  
+      subject,
       ...(SEND_DURATION ? { duration } : {}),
     }))
 
-    console.log('__<WeekView>__BulkSlots Payload...',payload)
+    console.log('__<WeekView>__BulkSlots Payload...', payload)
 
     axios
       .post(`${API}/TeacherAvailability/bulk/`, { slots: payload }, { withCredentials: true })
@@ -137,97 +257,121 @@ export default function CreateSlotModal({ start, events = [], slots = [], onClos
   const title = firstValid ? first.toLocaleDateString('en-US', { weekday: 'long', day: 'numeric', month: 'short' }) : 'Pick a date'
 
   return (
-    <div className="wm-overlay" onClick={() => !saving && onClose()}>
+    <div className="wm-overlay" onClick={requestClose}>
       <div className="wm" role="dialog" aria-modal="true" aria-labelledby="wm-title" onClick={(e) => e.stopPropagation()}>
         <header className="wm-head">
           <div>
             <h2 id="wm-title">Add availability</h2>
-            <p>{title} · {time}</p>
+            <p>{title}</p>
           </div>
-          <button className="wm-x" aria-label="Close" onClick={onClose} disabled={saving}>&times;</button>
+          <button className="wm-x" aria-label="Close" onClick={requestClose} disabled={saving}>&times;</button>
         </header>
 
         <div className="wm-body">
           <section>
-            <div className="wm-row3">
-              <div><label className="wm-label" htmlFor="wm-date">Date</label><input id="wm-date" type="date" value={date} onChange={(e) => { setDate(e.target.value); setRemoved(new Set()) }} /></div>
-              <div><label className="wm-label" htmlFor="wm-time">Start</label><input id="wm-time" type="time" value={time} onChange={(e) => { setTime(e.target.value); setRemoved(new Set()) }} /></div>
+            <div className="wm-row2">
+              <div><label className="wm-label" htmlFor="wm-date">{repeat ? 'Starts on' : 'Date'}</label><input id="wm-date" type="date" value={date} onChange={(e) => changeDate(e.target.value)} /></div>
               <span className="wm-tz" title="Your time zone">{tz}</span>
             </div>
-            <div className="wm-pills">
+            <div className="wm-pills" role="group" aria-label="Duration">
               {DURATIONS.map((m) => (
                 <button key={m} type="button" className={`wm-pill ${duration === m ? 'is-on' : ''}`} aria-pressed={duration === m} onClick={() => setDuration(m)}>{m} min</button>
               ))}
-              <span className="wm-end">{time} → {endLabel}</span>
             </div>
             <div className="wm-pills" role="group" aria-label="Subject">
-  {SUBJECTS.map((s) => (
-    <button key={s.value} type="button" className={`wm-pill ${subject === s.value ? 'is-on' : ''}`} aria-pressed={subject === s.value} onClick={() => setSubject(s.value)}>{s.label}</button>
-  ))}
-</div>
+              {SUBJECTS.map((s) => (
+                <button key={s.value} type="button" className={`wm-pill ${subject === s.value ? 'is-on' : ''}`} aria-pressed={subject === s.value} onClick={() => setSubject(s.value)}>{s.label}</button>
+              ))}
+            </div>
           </section>
 
           <section>
             <div className="wm-switchrow">
               <span className="wm-label" style={{ margin: 0 }}>Repeat</span>
-              <button type="button" className="wm-switch" role="switch" aria-checked={repeat} aria-label="Repeat" onClick={() => { setRepeat((r) => !r); setRemoved(new Set()) }} />
+              <button type="button" className="wm-switch" role="switch" aria-checked={repeat} aria-label="Repeat" onClick={toggleRepeat} />
             </div>
+            {/* old Weekly / Custom toggle replaced by day buttons + per-day times
+            <div className="wm-seg" role="group" aria-label="Repeat type">
+              <button type="button" className={mode === 'weekly' ? 'is-on' : ''} onClick={() => setMode('weekly')}>Weekly</button>
+              <button type="button" className={mode === 'custom' ? 'is-on' : ''} onClick={() => setMode('custom')}>Custom</button>
+            </div>
+            */}
             {repeat && (
-              <div className="wm-panel">
-                <div className="wm-seg" role="group" aria-label="Repeat type">
-                  <button type="button" className={mode === 'weekly' ? 'is-on' : ''} onClick={() => setMode('weekly')}>Weekly</button>
-                  <button type="button" className={mode === 'custom' ? 'is-on' : ''} onClick={() => setMode('custom')}>Custom</button>
+              <div className="wm-days">
+                {WEEKDAYS.map((w) => (
+                  <button key={w.i} type="button" className={pattern[w.i] ? 'is-on' : ''} aria-label={w.l} aria-pressed={!!pattern[w.i]} onClick={() => toggleDay(w.i)}>{w.s}</button>
+                ))}
+              </div>
+            )}
+
+            {activeDays.map((w) => (
+              <div key={w.i} className="wm-daycard">
+                <span className="wm-label">{repeat ? `Every ${w.l}` : 'Times'}</span>
+                <div className="wm-chips">
+                  {(pattern[w.i] || []).map((t) => (
+                    <span key={t} className="wm-chip">
+                      {t} – {endOf(t, duration)}
+                      <button type="button" aria-label={`Remove ${t} on ${w.l}`} onClick={() => removeTime(w.i, t)}>&times;</button>
+                    </span>
+                  ))}
                 </div>
-                {mode === 'custom' ? (
-                  <div className="wm-days">
-                    {WEEKDAYS.map((w) => (
-                      <button key={w.i} type="button" className={days.includes(w.i) ? 'is-on' : ''} aria-label={w.l} aria-pressed={days.includes(w.i)} onClick={() => toggleDay(w.i)}>{w.s}</button>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="wm-note">Every {first.toLocaleDateString('en-US', { weekday: 'long' })}</p>
+                <div className="wm-add">
+                  <input type="time" aria-label={`New time for ${w.l}`} value={draftFor(w.i)} onChange={(e) => setDrafts((p) => ({ ...p, [w.i]: e.target.value }))} />
+                  <button type="button" className="wm-btn" onClick={() => addTime(w.i)}>+ Add time</button>
+                </div>
+              </div>
+            ))}
+
+            {repeat && (
+              <div>
+                <span className="wm-label">How far ahead</span>
+                <div className="wm-presets">
+                  {[...RANGES, { id: 'custom', label: 'Custom end date' }].map((r) => (
+                    <button key={r.id} type="button" className={rangeId === r.id ? 'is-on' : ''} aria-pressed={rangeId === r.id} onClick={() => setRangeId(r.id)}>{r.label}</button>
+                  ))}
+                </div>
+                {rangeId === 'custom' && (
+                  <input type="date" aria-label="End date" value={customEnd} min={date} max={maxEnd} onChange={(e) => setCustomEnd(e.target.value)} />
                 )}
-                <div>
-                  <label className="wm-label" htmlFor="wm-end">Ends on</label>
-                  <input id="wm-end" type="date" value={endDate} min={date} max={maxEnd} onChange={(e) => { setEndDate(e.target.value); setRemoved(new Set()) }} />
-                  <div className="wm-presets">
-                    {PRESETS.map((p) => (
-                      <button key={p.label} type="button" onClick={() => { setEndDate(dateKey(addDays(first, p.days))); setRemoved(new Set()) }}>{p.label}</button>
-                    ))}
-                  </div>
-                </div>
               </div>
             )}
           </section>
 
           {formError && <p className="wm-error" role="alert">{formError}</p>}
 
-          {rows.length > 0 && (
-            <section>
+          <section>
+            <div className="wm-listhead">
               <span className="wm-label">{okRows.length} {okRows.length === 1 ? 'slot' : 'slots'} to create{skipped > 0 ? ` · ${skipped} skipped` : ''}</span>
-              <ul className="wm-list">
-                {rows.map((r) => {
-                  const gone = removed.has(r.id)
-                  return (
-                    <li key={r.id} className="wm-item" data-flag={r.flag || undefined} data-gone={gone || undefined}>
-                      <strong>{r.d.toLocaleDateString('en-US', { weekday: 'short', day: 'numeric', month: 'short' })}</strong>
-                      <span>{hhmm(r.d)} – {hhmm(new Date(+r.d + duration * 60000))}</span>
-                      {r.flag ? <em className="wm-flag">{r.flag}</em> : gone ? <em className="wm-flag">Removed</em> : (
-                        <button type="button" className="wm-rm" aria-label="Remove this slot" onClick={() => removeRow(r.id)}>&times;</button>
-                      )}
-                    </li>
-                  )
-                })}
-              </ul>
-            </section>
-          )}
+              <button type="button" className="wm-btn" onClick={() => addExtra()}>+ Add a slot</button>
+            </div>
+            {capped && <p className="wm-banner">Only the first {MAX_SLOTS} repeating slots are shown. Shorten the range to include the rest.</p>}
+            <div className="wm-list">
+              {weeks.map((week) => (
+                <div key={week.label}>
+                  <p className="wm-weeklabel">{week.label}</p>
+                  {week.rows.map((r) => (
+                    <div key={r.key} className="wm-slot" data-flag={r.flag || undefined} data-gone={r.gone || undefined}>
+                      <span className="wm-dow">{isNaN(r.d) ? '--' : r.d.toLocaleDateString('en-US', { weekday: 'short' })}</span>
+                      <input type="date" aria-label="Slot date" value={r.date} disabled={r.gone} onChange={(e) => updateRow(r.key, 'date', e.target.value)} />
+                      <input type="time" aria-label="Slot time" value={r.time} disabled={r.gone} onChange={(e) => updateRow(r.key, 'time', e.target.value)} />
+                      <select aria-label="Slot subject" value={r.subject} disabled={r.gone} onChange={(e) => updateRow(r.key, 'subject', e.target.value)}>
+                        {SUBJECTS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+                      </select>
+                      <button type="button" className="wm-mini" aria-label="Add another time on this day" title="Add another time on this day" onClick={() => addExtra({ date: r.date, subject: edits[r.key]?.subject })}>+</button>
+                      <button type="button" className="wm-mini" onClick={() => toggleRemoved(r.key)}>{r.gone ? 'Restore' : 'Remove'}</button>
+                      {r.flag && <em className="wm-flag">{r.flag}</em>}
+                    </div>
+                  ))}
+                </div>
+              ))}
+            </div>
+          </section>
 
-          {skipped > 0 && <p className="wm-banner">Skipped dates won’t be created. Change the time or pick another day to include them.</p>}
           {error && <p className="wm-error" role="alert">{error}</p>}
         </div>
 
         <footer className="wm-foot">
-          <button type="button" className="wm-btn" onClick={onClose} disabled={saving}>Cancel</button>
+          <button type="button" className="wm-btn" onClick={requestClose} disabled={saving}>Cancel</button>
           <button type="button" className="wm-btn wm-btn--primary" onClick={handleSave} disabled={saving || okRows.length === 0 || !!formError}>
             {saving ? 'Saving…' : `Create ${okRows.length} ${okRows.length === 1 ? 'slot' : 'slots'}`}
           </button>

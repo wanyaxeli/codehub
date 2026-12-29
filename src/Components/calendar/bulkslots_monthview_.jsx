@@ -1,3 +1,4 @@
+// MONTHVIEW SLOTS
 import React, { useState, useEffect, useMemo } from 'react'
 import axios from 'axios'
 import { useAuth } from '@/context/AuthContext'
